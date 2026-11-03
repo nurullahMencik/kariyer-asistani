@@ -13,17 +13,17 @@ const uiFont = Inter({
 
 const SITE_URL = "https://nurullahmencik.github.io/kariyer-asistani/";
 const DESCRIPTION =
-  "CV'nizi iş ilanına göre analiz eden yapay zekâ asistanı: uyum skoru, eksik beceriler, ilana özel CV önerileri, ön yazı ve mülakat hazırlığı. Claude API ile, sunucusuz ve kişisel veri saklamadan.";
+  "CV'nizi iş ilanına göre analiz eden, tamamen cihazınızda çalışan yapay zekâ asistanı: uyum skoru, eksik beceriler, ilana özel CV önerileri, ön yazı ve mülakat hazırlığı. Anahtar yok, ücret yok, verileriniz cihazınızdan çıkmaz.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Kariyer Asistanı · Yapay zekâ destekli iş başvuru asistanı",
+  title: "Kariyer Asistanı · Cihazınızda çalışan iş başvuru asistanı",
   description: DESCRIPTION,
   applicationName: "Kariyer Asistanı",
   authors: [{ name: "Nurullah Mencik", url: "https://www.nurullahmencik.com" }],
   openGraph: {
     title: "Kariyer Asistanı",
-    description: "AI job application assistant: fit score, skill gaps, CV rewrites, cover letter and interview prep. Built with Next.js and Claude.",
+    description: "On-device AI job application assistant: fit score, skill gaps, CV rewrites, cover letter and interview prep. No key, no cost, no data leaves the browser.",
     type: "website",
     url: SITE_URL,
   },
@@ -38,16 +38,17 @@ export const viewport: Viewport = {
   ],
 };
 
-// Static hosting (GitHub Pages) cannot send headers, so the CSP is a <meta> tag. Its main job
-// here: network requests may only go to this origin and to the Anthropic API, so even an
-// injected script could not send a visitor's API key anywhere else. Dev mode needs eval.
+// Static hosting (GitHub Pages) cannot send headers, so the CSP is a <meta> tag. Network access
+// is limited to this site and the Hugging Face CDN (the optional semantic model), so CV text
+// cannot be sent anywhere. 'wasm-unsafe-eval' lets ONNX Runtime compile its WebAssembly.
+// Dev mode needs eval, so the policy is only added to production builds.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self' https://api.anthropic.com",
+  "connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

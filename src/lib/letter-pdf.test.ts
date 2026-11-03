@@ -1,7 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { extractText, getDocumentProxy } from "unpdf";
 import { describe, expect, it } from "vitest";
-import { demoTr } from "@/data/demo/tr";
 import { createLetterPdf, slugify, wrapLine } from "./letter-pdf";
 
 const loadFont = async (file: string) => new Uint8Array(await readFile(new URL(`../../public/fonts/${file}`, import.meta.url)));
@@ -23,10 +22,21 @@ describe("wrapLine", () => {
   });
 });
 
+const LETTER = `Sayın İşe Alım Ekibi,
+
+Rotaport Lojistik Teknolojileri bünyesindeki Kıdemli Full-Stack Geliştirici pozisyonuna başvurmak istiyorum. Dört yılı aşkın süredir React, Next.js ve ASP.NET Core ile üretim ortamında çalışıyorum; bu deneyimin ekibinize doğrudan katkı sağlayacağına inanıyorum.
+
+Pixelhane Ajans'ta 15'ten fazla kurumsal web sitesi ve kampanya sayfasını React ile geliştirdim. Ayrıca e-ticaret müşterileri için Next.js ve TypeScript ile yönetim paneli geliştirdim; ölçülebilir performans iyileştirmeleri sağladım ve ekibe yeni katılan geliştiricilere kod incelemelerinde rehberlik ettim.
+
+Ekibinize nasıl katkı sağlayabileceğimi bir görüşmede konuşmaktan memnuniyet duyarım.
+
+Saygılarımla,
+Elif Kaya`;
+
 describe("createLetterPdf", () => {
   it("creates a PDF whose text layer keeps Turkish characters", async () => {
     const bytes = await createLetterPdf({
-      text: demoTr.letters.formal,
+      text: LETTER,
       title: "Ön Yazı",
       candidateName: "Elif Kaya",
       subtitle: "Başvuru: Kıdemli Full-Stack Geliştirici — Rotaport",
@@ -45,7 +55,7 @@ describe("createLetterPdf", () => {
   });
 
   it("flows long letters onto more pages", async () => {
-    const long = Array.from({ length: 12 }, () => demoTr.letters.friendly).join("\n\n");
+    const long = Array.from({ length: 12 }, () => LETTER).join("\n\n");
     const pdf = await getDocumentProxy(await createLetterPdf({ text: long, title: "x", language: "tr", loadFont }));
     expect(pdf.numPages).toBeGreaterThan(1);
   });

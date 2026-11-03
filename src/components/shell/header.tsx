@@ -1,15 +1,12 @@
 "use client";
 
-import { BriefcaseBusiness, KeyRound, Languages, Moon, Sun } from "lucide-react";
-import { useAssistant } from "@/components/assistant/assistant-context";
+import { BriefcaseBusiness, Languages, Moon, ShieldCheck, Sun } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
 import { useTheme } from "@/lib/theme";
 
 export function Header() {
   const { t, locale, setLocale } = useI18n();
   const { theme, toggle } = useTheme();
-  const { apiKey, openKeyDialog } = useAssistant();
-  const status = apiKey ? t("key.button.active") : t("key.button.none");
   const nextLocale = locale === "tr" ? "en" : "tr";
 
   return (
@@ -35,19 +32,14 @@ export function Header() {
         </nav>
 
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-          <button
-            type="button"
-            onClick={() => openKeyDialog("manual")}
-            aria-label={t("key.button.aria", { status })}
-            data-testid="key-button"
-            className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-sm font-medium text-ink-2 hover:bg-hover hover:text-ink"
+          <p
+            title={t("privacy.badgeTitle")}
+            data-testid="privacy-badge"
+            className="hidden h-9 items-center gap-2 rounded-lg border border-good/30 bg-good-soft px-2.5 text-sm font-medium text-good-ink sm:inline-flex"
           >
-            <KeyRound aria-hidden className="size-4" />
-            <span className="hidden items-center gap-1.5 sm:inline-flex">
-              <span aria-hidden className={`size-2 rounded-full ${apiKey ? "bg-good" : "bg-line-strong"}`} />
-              {status}
-            </span>
-          </button>
+            <ShieldCheck aria-hidden className="size-4" />
+            {t("privacy.badge")}
+          </p>
           <button
             type="button"
             onClick={() => setLocale(nextLocale)}

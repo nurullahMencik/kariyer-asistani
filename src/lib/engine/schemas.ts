@@ -2,9 +2,9 @@ import { z } from "zod";
 import { CV_MAX_CHARS, CV_MIN_CHARS, JOB_MAX_CHARS, JOB_MIN_CHARS, normalizeText } from "@/lib/input";
 
 // ---------------------------------------------------------------------------
-// Analysis result: the JSON schema Claude must answer with (structured outputs),
-// validated again with Zod after the stream ends. Property order matters: the
-// model writes keys in this order, and the progress indicator follows it.
+// The analysis result: the contract between the on-device engine and the UI.
+// The engine output is validated against this schema in the tests, so the
+// result components can rely on every field.
 // ---------------------------------------------------------------------------
 
 const score = z.int().min(0).max(100);
@@ -122,21 +122,3 @@ export const CoverLetterOptionsSchema = z.object({
   language: LocaleSchema,
 });
 export type CoverLetterOptions = z.infer<typeof CoverLetterOptionsSchema>;
-
-export const CoverLetterInputSchema = DocumentsSchema.extend({
-  options: CoverLetterOptionsSchema,
-  /** Optional facts from a previous analysis that the letter should lean on. */
-  highlights: z
-    .object({
-      strengths: z.array(z.string().max(300)).max(6),
-      matchedSkills: z.array(z.string().max(80)).max(20),
-    })
-    .optional(),
-});
-export type CoverLetterInput = z.input<typeof CoverLetterInputSchema>;
-
-/** Anthropic API keys look like `sk-ant-api03-…`; only the shape is checked here. */
-export const ApiKeySchema = z
-  .string()
-  .trim()
-  .regex(/^sk-ant-[A-Za-z0-9_-]{20,}$/, { error: "invalid_format" });

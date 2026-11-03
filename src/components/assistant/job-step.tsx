@@ -1,8 +1,9 @@
 "use client";
 
-import { ArrowLeft, KeyRound, Sparkles, Wand2 } from "lucide-react";
+import { ArrowLeft, ShieldCheck, Sparkles, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { modelInfo } from "@/lib/ai/models";
+import { Switch } from "@/components/ui/switch";
+import { MODEL_DOWNLOAD_MB, MODEL_LABEL } from "@/lib/engine/model";
 import { useI18n } from "@/lib/i18n/provider";
 import { JOB_MAX_CHARS, JOB_MIN_CHARS, cvStatus, jobStatus } from "@/lib/input";
 import { useAssistant } from "./assistant-context";
@@ -10,7 +11,7 @@ import { DocumentField } from "./document-field";
 
 export function JobStep() {
   const { t } = useI18n();
-  const { state, apiKey, model, setJob, setStep, loadSample, analyze, showDemo, openKeyDialog } = useAssistant();
+  const { state, setJob, setStep, loadSample, analyze, setSemantic } = useAssistant();
   const ready = jobStatus(state.jobText) === "ok" && cvStatus(state.cvText) === "ok";
 
   return (
@@ -36,27 +37,24 @@ export function JobStep() {
         max={JOB_MAX_CHARS}
       />
 
-      <div className="rounded-xl border border-line bg-sunken/70 p-4 text-sm text-ink-2">
-        {apiKey ? (
-          <p className="flex flex-wrap items-center gap-2">
-            <span aria-hidden className="size-2 rounded-full bg-good" />
-            <span className="font-medium text-ink">{t("analyze.live", { model: modelInfo(model).label })}</span>
-            <span>{t("analyze.privacy")}</span>
-          </p>
-        ) : (
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p>{t("analyze.demoOnly")}</p>
-            <div className="flex shrink-0 gap-2">
-              <Button variant="secondary" size="sm" onClick={() => openKeyDialog("manual")}>
-                <KeyRound aria-hidden className="size-4" />
-                {t("action.enterKey")}
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => void showDemo()}>
-                {t("action.showDemo")}
-              </Button>
-            </div>
-          </div>
-        )}
+      <div className="flex flex-col gap-4 rounded-xl border border-line bg-sunken/70 p-4">
+        <Switch
+          id="semantic-switch"
+          testId="semantic-switch"
+          checked={state.semantic.enabled}
+          onChange={setSemantic}
+          label={t("semantic.label")}
+          description={
+            <>
+              {t("semantic.description", { model: MODEL_LABEL, size: MODEL_DOWNLOAD_MB })}{" "}
+              {state.semantic.cached ? <span className="font-medium text-good-ink">{t("semantic.cached")}</span> : t("semantic.mobileNote")}
+            </>
+          }
+        />
+        <p className="flex items-center gap-2 border-t border-line pt-3 text-sm text-ink-2">
+          <ShieldCheck aria-hidden className="size-4 shrink-0 text-good" />
+          {t("analyze.note")}
+        </p>
       </div>
 
       <div className="flex items-center justify-between gap-3">
@@ -64,7 +62,7 @@ export function JobStep() {
           <ArrowLeft aria-hidden className="size-4" />
           {t("action.back")}
         </Button>
-        <Button onClick={() => void analyze()} disabled={!ready} data-testid="analyze">
+        <Button onClick={analyze} disabled={!ready} data-testid="analyze">
           <Sparkles aria-hidden className="size-4" />
           {t("action.analyze")}
         </Button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CircleCheck, FileText, KeyRound, MessagesSquare, ServerOff, ShieldCheck, Sparkles, TriangleAlert } from "lucide-react";
+import { ArrowRight, CircleCheck, Cpu, FileText, KeyRound, MessagesSquare, ServerOff, Sparkles, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScoreRing } from "@/components/ui/score-ring";
 import { useI18n } from "@/lib/i18n/provider";
@@ -41,12 +41,12 @@ export function Hero() {
           <p className="mt-3 text-sm text-ink-3">{t("hero.demoNote")}</p>
           <ul className="mt-8 grid gap-2.5 text-sm text-ink-2 sm:grid-cols-3 sm:gap-4">
             <li className="flex items-center gap-2">
-              <ShieldCheck aria-hidden className="size-4 shrink-0 text-good" />
-              {t("hero.trust.storage")}
-            </li>
-            <li className="flex items-center gap-2">
               <KeyRound aria-hidden className="size-4 shrink-0 text-good" />
               {t("hero.trust.key")}
+            </li>
+            <li className="flex items-center gap-2">
+              <Cpu aria-hidden className="size-4 shrink-0 text-good" />
+              {t("hero.trust.device")}
             </li>
             <li className="flex items-center gap-2">
               <ServerOff aria-hidden className="size-4 shrink-0 text-good" />
@@ -58,7 +58,7 @@ export function Hero() {
         <figure aria-label={t("hero.preview.label")} className="relative mx-auto w-full max-w-md">
           <div className="rounded-2xl border border-line bg-surface p-6 shadow-[var(--shadow-lift)]">
             <div className="flex items-center gap-5">
-              <ScoreRing score={77} size={112} stroke={10} numberClass="text-4xl" label={`${t("score.label")} 77/100`} />
+              <ScoreRing score={76} size={112} stroke={10} numberClass="text-4xl" label={`${t("score.label")} 76/100`} />
               <div className="min-w-0">
                 <p className="text-xs font-medium tracking-wide text-ink-3 uppercase">{t("score.label")}</p>
                 <p className="mt-1 text-lg font-semibold text-ink">{t("score.band.strong")}</p>
@@ -67,14 +67,14 @@ export function Hero() {
             </div>
             <div className="mt-6 space-y-3">
               {[
-                ["breakdown.technical", 84],
-                ["breakdown.experience", 72],
-                ["breakdown.education", 95],
+                ["breakdown.technical", 70],
+                ["breakdown.experience", 76],
+                ["breakdown.education", 100],
               ].map(([key, value]) => (
                 <div key={key as string} className="grid grid-cols-[7.5rem_1fr_2rem] items-center gap-3 text-sm">
                   <span className="truncate text-ink-2">{t(key as "breakdown.technical")}</span>
-                  <span className="h-2 rounded-full bg-good-track">
-                    <span className="block h-2 rounded-full bg-good" style={{ width: `${value as number}%` }} />
+                  <span className={`h-2 rounded-full ${(value as number) >= 75 ? "bg-good-track" : "bg-warn-track"}`}>
+                    <span className={`block h-2 rounded-full ${(value as number) >= 75 ? "bg-good" : "bg-warn"}`} style={{ width: `${value as number}%` }} />
                   </span>
                   <span className="text-right font-medium text-ink tabular-nums">{value as number}</span>
                 </div>

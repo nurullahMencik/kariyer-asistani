@@ -14,6 +14,8 @@ const PORT = Number(process.env.PORT ?? 5308);
 const TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".wasm": "application/wasm",
   ".css": "text/css; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".txt": "text/plain; charset=utf-8",
@@ -24,7 +26,7 @@ const TYPES = {
   ".ttf": "font/ttf",
   ".webmanifest": "application/manifest+json",
 };
-const COMPRESSIBLE = new Set([".html", ".js", ".css", ".json", ".txt", ".svg", ".ttf", ".webmanifest"]);
+const COMPRESSIBLE = new Set([".html", ".js", ".mjs", ".css", ".json", ".txt", ".svg", ".ttf", ".wasm", ".webmanifest"]);
 
 async function resolveFile(pathname) {
   let decoded;

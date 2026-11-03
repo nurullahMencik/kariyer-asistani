@@ -2,7 +2,7 @@
   "name": "kariyer-asistani",
   "version": "1.0.0",
   "private": true,
-  "description": "Kariyer Asistanı - AI job application assistant (CV match score, skill gaps, CV rewrites, cover letter, interview prep) built with Next.js and Claude",
+  "description": "Kariyer Asistanı - on-device AI job application assistant (CV match score, skill gaps, CV rewrites, cover letter, interview prep). No API key, no server.",
   "license": "MIT",
   "author": "Nurullah Mencik",
   "type": "module",
@@ -10,7 +10,9 @@
     "node": ">=22.12"
   },
   "scripts": {
+    "predev": "node scripts/copy-ort.mjs",
     "dev": "next dev --port 5308",
+    "prebuild": "node scripts/copy-ort.mjs",
     "build": "next build",
     "preview": "node scripts/serve-out.mjs",
     "lint": "eslint --max-warnings 0",
@@ -22,7 +24,7 @@
     "fixtures": "node scripts/make-fixtures.mjs"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.3.0",
+    "@huggingface/transformers": "^4.3.2",
     "@pdf-lib/fontkit": "^1.1.1",
     "fflate": "^0.8.3",
     "lucide-react": "^1.66.0",

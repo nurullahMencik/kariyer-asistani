@@ -1,11 +1,8 @@
-import type { Analysis, Locale, Tone } from "@/lib/ai/schemas";
+import type { Locale } from "@/lib/engine/schemas";
 
-/** Everything the demo mode needs for one interface language. */
+/** The sample CV and job posting for one interface language. */
 export interface DemoBundle {
   locale: Locale;
   cvText: string;
   jobText: string;
-  analysis: Analysis;
-  /** Pre-written cover letters (medium length) for each tone. */
-  letters: Record<Tone, string>;
 }

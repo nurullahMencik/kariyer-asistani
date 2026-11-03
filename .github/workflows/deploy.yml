@@ -28,10 +28,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build static export
-        # Optional repository variable; the app falls back to claude-opus-5-5 when it is empty.
-        env:
-          NEXT_PUBLIC_CLAUDE_MODEL: ${{ vars.NEXT_PUBLIC_CLAUDE_MODEL }}
+      - name: Build static export (copies the ONNX Runtime files into public/ort first)
         run: npm run build
 
       - name: Disable Jekyll processing

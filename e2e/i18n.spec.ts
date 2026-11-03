@@ -1,19 +1,22 @@
 import { expect, test } from "@playwright/test";
+import { useLexicalMode } from "./helpers";
 
-test("switches the interface and the demo content between Turkish and English, and remembers the choice", async ({ page }) => {
+test("switches the interface and the analysis between Turkish and English, and remembers the choice", async ({ page }) => {
+  await useLexicalMode(page);
   await page.goto("./");
   await expect(page.locator("html")).toHaveAttribute("lang", "tr");
   await page.getByTestId("try-demo").click();
-  await expect(page.getByTestId("score-band")).toHaveText("Güçlü uyum");
+  await expect(page.getByTestId("score-band")).toHaveText(/uyum$/);
 
   await page.getByTestId("locale-toggle").click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Match your CV to the job and strengthen your application");
-  // Demo results follow the interface language.
-  await expect(page.getByTestId("score-band")).toHaveText("Strong fit");
+  // The engine rewrites the result in the interface language.
+  await expect(page.getByTestId("score-band")).toHaveText(/fit$/);
+  await expect(page.getByTestId("result-duration")).toContainText("Computed on your device");
   await expect(page.getByRole("tab", { name: /Interview/ })).toBeVisible();
   await page.getByRole("tab", { name: /Skills/ }).click();
-  await expect(page.getByTestId("missing-skills").getByText("High impact")).toBeVisible();
+  await expect(page.getByTestId("missing-skills").getByText("High impact").first()).toBeVisible();
   await page.getByRole("tab", { name: /Cover letter/ }).click();
   await expect(page.getByTestId("letter-text")).toHaveValue(/^Dear Hiring Team,/);
   await page.getByTestId("step-cv").click();

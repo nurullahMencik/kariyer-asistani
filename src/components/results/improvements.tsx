@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowDown, Info } from "lucide-react";
-import type { Analysis } from "@/lib/ai/schemas";
+import type { Analysis } from "@/lib/engine/schemas";
 import { useI18n } from "@/lib/i18n/provider";
 import { CopyButton } from "./copy-button";
 

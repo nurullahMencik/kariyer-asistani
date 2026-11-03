@@ -2,65 +2,43 @@
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useReducer, useRef } from "react";
 import type { DemoBundle } from "@/data/demo";
-import type { AiErrorCode } from "@/lib/ai/errors";
-import { estimateCostUsd, type ModelId, type TokenUsage } from "@/lib/ai/models";
-import type { AnalysisProgress } from "@/lib/ai/progress";
-import type { Analysis, CoverLetterOptions, Locale } from "@/lib/ai/schemas";
-import { useApiKey } from "@/lib/api-key";
+import type { EngineMeta, EngineResult } from "@/lib/engine/analyze";
+import type { ModelProgress } from "@/lib/engine/embedder";
+import type { LetterContext } from "@/lib/engine/letter";
+import type { Analysis, Locale } from "@/lib/engine/schemas";
 import { useI18n } from "@/lib/i18n/provider";
+import { readStorage, writeStorage } from "@/lib/preferences";
 
 // ---------------------------------------------------------------------------- state
 
 export type Step = "cv" | "job" | "results";
 
-export interface UiError {
-  code: AiErrorCode;
-  retryAfterSeconds?: number | undefined;
-  requestId?: string | undefined;
-}
-
-export interface LiveMeta {
-  model: ModelId;
-  servedModel: string;
-  usage: TokenUsage;
-  costUsd: number;
-}
-
 export interface ResultData {
-  source: "demo" | "live";
   analysis: Analysis;
-  /** Language of the generated content. */
+  letter: LetterContext;
+  meta: EngineMeta;
+  /** Interface language the result was written in. */
   locale: Locale;
-  live?: LiveMeta | undefined;
+  /** True when the sample CV and posting were analysed. */
+  sample: boolean;
 }
 
 export type AnalysisState =
   | { status: "idle" }
-  | { status: "running"; progress: AnalysisProgress; startedAt: number }
+  | { status: "running" }
   | { status: "done"; result: ResultData }
-  | { status: "error"; error: UiError };
+  | { status: "error" };
 
-export type LetterStatus = "empty" | "thinking" | "writing" | "done" | "stopped" | "error";
-
-export interface LetterState {
-  text: string;
-  status: LetterStatus;
-  source: "demo" | "live" | "edited";
-  options: CoverLetterOptions;
-  truncated: boolean;
-  error?: UiError | undefined;
-  live?: LiveMeta | undefined;
-}
+export type ModelStatus = "idle" | "loading" | "ready" | "failed";
 
 interface State {
   step: Step;
   cvText: string;
   jobText: string;
-  /** Locale of the sample texts currently in the fields (if they were loaded from the demo). */
+  /** Locale of the sample texts currently in the fields (if they came from the demo). */
   sampleLocale: { cv: Locale | null; job: Locale | null };
   analysis: AnalysisState;
-  letter: LetterState;
-  keyDialog: { open: boolean; reason: "manual" | "needed" };
+  semantic: { enabled: boolean; status: ModelStatus; progress: ModelProgress | null; cached: boolean };
   /** Incremented when fresh results should take focus (the results view may still be loading). */
   resultsFocus: number;
 }
@@ -70,23 +48,17 @@ type Action =
   | { type: "set-cv"; text: string; sample?: Locale | null }
   | { type: "set-job"; text: string; sample?: Locale | null }
   | { type: "analysis"; state: AnalysisState }
-  | { type: "progress"; progress: AnalysisProgress }
-  | { type: "letter"; patch: Partial<LetterState> }
-  | { type: "letter-append"; text: string }
-  | { type: "key-dialog"; open: boolean; reason?: "manual" | "needed" }
+  | { type: "semantic"; patch: Partial<State["semantic"]> }
   | { type: "focus-results" };
 
-const defaultOptions = (locale: Locale): CoverLetterOptions => ({ tone: "formal", length: "medium", language: locale });
-
-function initialState(locale: Locale): State {
+function initialState(): State {
   return {
     step: "cv",
     cvText: "",
     jobText: "",
     sampleLocale: { cv: null, job: null },
     analysis: { status: "idle" },
-    letter: { text: "", status: "empty", source: "live", options: defaultOptions(locale), truncated: false },
-    keyDialog: { open: false, reason: "manual" },
+    semantic: { enabled: false, status: "idle", progress: null, cached: false },
     resultsFocus: 0,
   };
 }
@@ -101,54 +73,45 @@ function reducer(state: State, action: Action): State {
       return { ...state, jobText: action.text, sampleLocale: { ...state.sampleLocale, job: action.sample ?? null } };
     case "analysis":
       return { ...state, analysis: action.state };
-    case "progress":
-      return state.analysis.status === "running" ? { ...state, analysis: { ...state.analysis, progress: action.progress } } : state;
-    case "letter":
-      return { ...state, letter: { ...state.letter, ...action.patch } };
-    case "letter-append":
-      return { ...state, letter: { ...state.letter, text: state.letter.text + action.text } };
-    case "key-dialog":
-      return { ...state, keyDialog: { open: action.open, reason: action.reason ?? state.keyDialog.reason } };
+    case "semantic":
+      return { ...state, semantic: { ...state.semantic, ...action.patch } };
     case "focus-results":
       return { ...state, resultsFocus: state.resultsFocus + 1 };
   }
+}
+
+// ---------------------------------------------------------------------------- semantic preference
+
+const SEMANTIC_STORAGE_KEY = "ka-semantic";
+
+/** Desktop: on. Phones, coarse pointers and data-saver mode: off (the model is ~135 MB). */
+function defaultSemantic(): boolean {
+  const stored = readStorage("local", SEMANTIC_STORAGE_KEY);
+  if (stored === "on") return true;
+  if (stored === "off") return false;
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  if (connection?.saveData) return false;
+  return !(window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768);
 }
 
 // ---------------------------------------------------------------------------- context
 
 interface AssistantValue {
   state: State;
-  apiKey: string | null;
-  model: ModelId;
   setStep: (step: Step) => void;
   setCv: (text: string) => void;
   setJob: (text: string) => void;
   loadSample: (field: "cv" | "job") => Promise<void>;
   showDemo: () => Promise<void>;
-  analyze: () => Promise<void>;
-  cancelAnalysis: () => void;
+  analyze: () => void;
   newAnalysis: () => void;
-  setLetterOptions: (patch: Partial<CoverLetterOptions>) => void;
-  setLetterText: (text: string) => void;
-  generateLetter: () => Promise<void>;
-  stopLetter: () => void;
-  openKeyDialog: (reason?: "manual" | "needed") => void;
-  closeKeyDialog: () => void;
+  setSemantic: (enabled: boolean) => void;
 }
 
 const AssistantContext = createContext<AssistantValue | null>(null);
 
 export const WORKSPACE_ID = "workspace";
 export const RESULTS_HEADING_ID = "results-heading";
-
-function toUiError(error: unknown): UiError {
-  if (error && typeof error === "object" && "code" in error) {
-    const { code, retryAfterSeconds, requestId } = error as { code: AiErrorCode; retryAfterSeconds?: number; requestId?: string };
-    return { code, retryAfterSeconds, requestId };
-  }
-  // A failed chunk download (offline) also lands here.
-  return { code: error instanceof TypeError ? "network" : "unknown" };
-}
 
 function scrollToWorkspace() {
   requestAnimationFrame(() => {
@@ -159,8 +122,7 @@ function scrollToWorkspace() {
 
 export function AssistantProvider({ children }: { children: React.ReactNode }) {
   const { locale } = useI18n();
-  const { apiKey, model } = useApiKey();
-  const [state, dispatch] = useReducer(reducer, locale, initialState);
+  const [state, dispatch] = useReducer(reducer, undefined, initialState);
   // Async actions read the latest committed state through this ref.
   const stateRef = useRef(state);
   useLayoutEffect(() => {
@@ -168,8 +130,14 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
   }, [state]);
 
   const demoCache = useRef(new Map<Locale, DemoBundle>());
-  const analysisAbort = useRef<AbortController | null>(null);
-  const letterAbort = useRef<AbortController | null>(null);
+  const lastRun = useRef<{ sample: boolean } | null>(null);
+
+  useEffect(() => {
+    dispatch({ type: "semantic", patch: { enabled: defaultSemantic() } });
+    void import("@/lib/engine/client").then(async ({ isModelCached }) => {
+      if (await isModelCached()) dispatch({ type: "semantic", patch: { cached: true } });
+    });
+  }, []);
 
   const getDemo = useCallback(async (target: Locale) => {
     const cached = demoCache.current.get(target);
@@ -180,46 +148,62 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
     return bundle;
   }, []);
 
-  // When the interface language changes, demo content follows it (live results do not:
-  // they are generated text in the language they were requested in).
-  useEffect(() => {
-    let cancelled = false;
-    const current = stateRef.current;
-    const needsDemo =
-      (current.analysis.status === "done" && current.analysis.result.source === "demo" && current.analysis.result.locale !== locale) ||
-      (current.letter.source === "demo" && current.letter.options.language !== locale) ||
-      (current.sampleLocale.cv !== null && current.sampleLocale.cv !== locale) ||
-      (current.sampleLocale.job !== null && current.sampleLocale.job !== locale);
-    if (!needsDemo) return;
+  /** Runs the engine in its worker on the current texts. */
+  const run = useCallback(
+    async (options: { sample: boolean; focus: boolean; quiet?: boolean; semantic?: boolean; texts?: { cvText: string; jobText: string } }) => {
+      const { semantic } = stateRef.current;
+      // Texts are passed in when they were just set (the reducer may not have committed yet).
+      const { cvText, jobText } = options.texts ?? stateRef.current;
+      const useSemantic = options.semantic ?? semantic.enabled;
+      const runLocale = locale;
+      lastRun.current = { sample: options.sample };
+      if (!options.quiet) dispatch({ type: "analysis", state: { status: "running" } });
+      if (useSemantic && semantic.status !== "ready") dispatch({ type: "semantic", patch: { status: "loading", progress: null } });
+      const { runEngine } = await import("@/lib/engine/client");
+      let focused = false;
+      runEngine({ cvText, jobText, locale: runLocale }, { semantic: useSemantic }, {
+        onResult: (result: EngineResult) => {
+          dispatch({ type: "analysis", state: { status: "done", result: { ...result, locale: runLocale, sample: options.sample } } });
+          if (result.meta.mode === "semantic") dispatch({ type: "semantic", patch: { status: "ready", progress: null, cached: true } });
+          if (options.focus && !focused) {
+            focused = true;
+            dispatch({ type: "focus-results" });
+          }
+        },
+        onModelProgress: (progress) => dispatch({ type: "semantic", patch: { status: "loading", progress } }),
+        onModelFailed: () => dispatch({ type: "semantic", patch: { status: "failed", progress: null } }),
+        onError: () => dispatch({ type: "analysis", state: { status: "error" } }),
+      });
+    },
+    [locale],
+  );
 
-    void getDemo(locale).then(async (bundle) => {
-      if (cancelled) return;
-      const latest = stateRef.current;
-      const swapField = async (field: "cv" | "job") => {
-        const from = latest.sampleLocale[field];
-        if (from === null || from === locale) return;
+  // A new interface language rewrites the result in that language (the engine is instant);
+  // untouched sample texts follow the language too.
+  useEffect(() => {
+    const current = stateRef.current;
+    if (current.analysis.status !== "done" || current.analysis.result.locale === locale) return;
+    let cancelled = false;
+    void (async () => {
+      const texts = { cvText: current.cvText, jobText: current.jobText };
+      for (const field of ["cv", "job"] as const) {
+        const from = current.sampleLocale[field];
+        if (from === null || from === locale) continue;
         const previous = await getDemo(from);
-        const unchanged = field === "cv" ? latest.cvText === previous.cvText : latest.jobText === previous.jobText;
+        const next = await getDemo(locale);
+        const unchanged = field === "cv" ? current.cvText === previous.cvText : current.jobText === previous.jobText;
         if (unchanged && !cancelled) {
-          dispatch({ type: field === "cv" ? "set-cv" : "set-job", text: field === "cv" ? bundle.cvText : bundle.jobText, sample: locale });
+          if (field === "cv") texts.cvText = next.cvText;
+          else texts.jobText = next.jobText;
+          dispatch({ type: field === "cv" ? "set-cv" : "set-job", text: field === "cv" ? next.cvText : next.jobText, sample: locale });
         }
-      };
-      await Promise.all([swapField("cv"), swapField("job")]);
-      if (cancelled) return;
-      if (latest.analysis.status === "done" && latest.analysis.result.source === "demo") {
-        dispatch({ type: "analysis", state: { status: "done", result: { source: "demo", analysis: bundle.analysis, locale } } });
       }
-      if (latest.letter.source === "demo") {
-        dispatch({
-          type: "letter",
-          patch: { text: bundle.letters[latest.letter.options.tone], options: { ...latest.letter.options, language: locale } },
-        });
-      }
-    });
+      if (!cancelled) await run({ sample: lastRun.current?.sample ?? false, focus: false, quiet: true, texts });
+    })();
     return () => {
       cancelled = true;
     };
-  }, [locale, getDemo]);
+  }, [locale, getDemo, run]);
 
   const setStep = useCallback((step: Step) => dispatch({ type: "set-step", step }), []);
   const setCv = useCallback((text: string) => dispatch({ type: "set-cv", text }), []);
@@ -235,228 +219,49 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
   );
 
   const showDemo = useCallback(async () => {
-    analysisAbort.current?.abort();
-    letterAbort.current?.abort();
     const bundle = await getDemo(locale);
     dispatch({ type: "set-cv", text: bundle.cvText, sample: locale });
     dispatch({ type: "set-job", text: bundle.jobText, sample: locale });
-    dispatch({ type: "analysis", state: { status: "done", result: { source: "demo", analysis: bundle.analysis, locale } } });
-    dispatch({
-      type: "letter",
-      patch: {
-        text: bundle.letters.formal,
-        status: "done",
-        source: "demo",
-        options: defaultOptions(locale),
-        truncated: false,
-        error: undefined,
-        live: undefined,
-      },
-    });
     dispatch({ type: "set-step", step: "results" });
-    dispatch({ type: "focus-results" });
     scrollToWorkspace();
-  }, [getDemo, locale]);
+    await run({ sample: true, focus: true, texts: { cvText: bundle.cvText, jobText: bundle.jobText } });
+  }, [getDemo, locale, run]);
 
-  const openKeyDialog = useCallback((reason: "manual" | "needed" = "manual") => dispatch({ type: "key-dialog", open: true, reason }), []);
-  const closeKeyDialog = useCallback(() => dispatch({ type: "key-dialog", open: false }), []);
-
-  const analyze = useCallback(async () => {
-    if (!apiKey) {
-      openKeyDialog("needed");
-      return;
-    }
-    analysisAbort.current?.abort();
-    const controller = new AbortController();
-    analysisAbort.current = controller;
-    const { cvText, jobText } = stateRef.current;
-    const requestLocale = locale;
-
+  const analyze = useCallback(() => {
+    const { sampleLocale } = stateRef.current;
     dispatch({ type: "set-step", step: "results" });
-    dispatch({
-      type: "analysis",
-      state: { status: "running", startedAt: Date.now(), progress: { stage: "connecting", questions: 0, percent: 2 } },
-    });
     scrollToWorkspace();
-
-    try {
-      const [{ createClaudeClient }, { runAnalysis }] = await Promise.all([import("@/lib/ai/client"), import("@/lib/ai/analyze")]);
-      const result = await runAnalysis({
-        client: createClaudeClient(apiKey),
-        input: { cvText, jobText, locale: requestLocale },
-        model,
-        signal: controller.signal,
-        onProgress: (progress) => dispatch({ type: "progress", progress }),
-      });
-      if (controller.signal.aborted) return;
-      dispatch({
-        type: "analysis",
-        state: {
-          status: "done",
-          result: {
-            source: "live",
-            analysis: result.analysis,
-            locale: requestLocale,
-            live: { model, servedModel: result.servedModel, usage: result.usage, costUsd: estimateCostUsd(model, result.usage) },
-          },
-        },
-      });
-      dispatch({
-        type: "letter",
-        patch: { text: "", status: "empty", source: "live", options: defaultOptions(requestLocale), truncated: false, error: undefined, live: undefined },
-      });
-      dispatch({ type: "focus-results" });
-      scrollToWorkspace();
-    } catch (error) {
-      const uiError = toUiError(error);
-      if (uiError.code === "aborted") return;
-      dispatch({ type: "analysis", state: { status: "error", error: uiError } });
-    } finally {
-      if (analysisAbort.current === controller) analysisAbort.current = null;
-    }
-  }, [apiKey, locale, model, openKeyDialog]);
-
-  const cancelAnalysis = useCallback(() => {
-    analysisAbort.current?.abort();
-    analysisAbort.current = null;
-    dispatch({ type: "analysis", state: { status: "idle" } });
-    dispatch({ type: "set-step", step: "job" });
-  }, []);
+    void run({ sample: sampleLocale.cv !== null && sampleLocale.job !== null, focus: true });
+  }, [run]);
 
   const newAnalysis = useCallback(() => {
-    analysisAbort.current?.abort();
-    letterAbort.current?.abort();
+    void import("@/lib/engine/client").then(({ cancelEngine }) => cancelEngine({ terminate: false }));
     dispatch({ type: "analysis", state: { status: "idle" } });
-    dispatch({
-      type: "letter",
-      patch: { text: "", status: "empty", source: "live", options: defaultOptions(locale), truncated: false, error: undefined, live: undefined },
-    });
     dispatch({ type: "set-step", step: "cv" });
     scrollToWorkspace();
-  }, [locale]);
-
-  const setLetterOptions = useCallback(
-    (patch: Partial<CoverLetterOptions>) => dispatch({ type: "letter", patch: { options: { ...stateRef.current.letter.options, ...patch } } }),
-    [],
-  );
-  const setLetterText = useCallback((text: string) => dispatch({ type: "letter", patch: { text, source: "edited" } }), []);
-
-  const stopLetter = useCallback(() => {
-    letterAbort.current?.abort();
-    letterAbort.current = null;
   }, []);
 
-  const generateLetter = useCallback(async () => {
-    const current = stateRef.current;
-    const result = current.analysis.status === "done" ? current.analysis.result : null;
-    const { options } = current.letter;
-
-    if (!apiKey) {
-      // Demo mode: show the prepared letter for the chosen tone and language instantly.
-      if (result?.source === "demo") {
-        const bundle = await getDemo(options.language);
-        dispatch({
-          type: "letter",
-          patch: { text: bundle.letters[options.tone], status: "done", source: "demo", truncated: false, error: undefined, live: undefined },
-        });
-        return;
+  const setSemantic = useCallback(
+    (enabled: boolean) => {
+      writeStorage("local", SEMANTIC_STORAGE_KEY, enabled ? "on" : "off");
+      const current = stateRef.current;
+      dispatch({ type: "semantic", patch: { enabled } });
+      if (!enabled && current.semantic.status === "loading") {
+        // Stop the download: terminating the worker aborts its requests.
+        void import("@/lib/engine/client").then(({ cancelEngine }) => cancelEngine({ terminate: true }));
+        dispatch({ type: "semantic", patch: { status: "idle", progress: null } });
       }
-      openKeyDialog("needed");
-      return;
-    }
-
-    letterAbort.current?.abort();
-    const controller = new AbortController();
-    letterAbort.current = controller;
-    dispatch({ type: "letter", patch: { text: "", status: "thinking", source: "live", truncated: false, error: undefined, live: undefined } });
-
-    // Batch token deltas into one render per animation frame.
-    let buffer = "";
-    let frame = 0;
-    const flush = () => {
-      frame = 0;
-      if (buffer) {
-        dispatch({ type: "letter-append", text: buffer });
-        buffer = "";
+      // Results on screen follow the mode right away.
+      if (current.analysis.status === "done") {
+        void run({ sample: lastRun.current?.sample ?? false, focus: false, quiet: true, semantic: enabled });
       }
-    };
-
-    try {
-      const [{ createClaudeClient }, { streamCoverLetter }] = await Promise.all([
-        import("@/lib/ai/client"),
-        import("@/lib/ai/cover-letter"),
-      ]);
-      const highlights = result
-        ? { strengths: result.analysis.strengths, matchedSkills: result.analysis.matchedSkills.map((skill) => skill.skill) }
-        : undefined;
-      const letter = await streamCoverLetter({
-        client: createClaudeClient(apiKey),
-        input: { cvText: current.cvText, jobText: current.jobText, options, highlights },
-        model,
-        signal: controller.signal,
-        onWriting: () => dispatch({ type: "letter", patch: { status: "writing" } }),
-        onReset: () => {
-          buffer = "";
-          dispatch({ type: "letter", patch: { text: "" } });
-        },
-        onText: (delta) => {
-          buffer += delta;
-          if (!frame) frame = requestAnimationFrame(flush);
-        },
-      });
-      if (frame) cancelAnimationFrame(frame);
-      dispatch({
-        type: "letter",
-        patch: {
-          text: letter.text,
-          status: "done",
-          truncated: letter.truncated,
-          live: { model, servedModel: letter.servedModel, usage: letter.usage, costUsd: estimateCostUsd(model, letter.usage) },
-        },
-      });
-    } catch (error) {
-      if (frame) cancelAnimationFrame(frame);
-      flush();
-      const uiError = toUiError(error);
-      if (uiError.code === "aborted") {
-        dispatch({ type: "letter", patch: { status: stateRef.current.letter.text ? "stopped" : "empty" } });
-      } else {
-        dispatch({ type: "letter", patch: { status: "error", error: uiError } });
-      }
-    } finally {
-      if (letterAbort.current === controller) letterAbort.current = null;
-    }
-  }, [apiKey, getDemo, model, openKeyDialog]);
-
-  useEffect(
-    () => () => {
-      analysisAbort.current?.abort();
-      letterAbort.current?.abort();
     },
-    [],
+    [run],
   );
 
   const value = useMemo<AssistantValue>(
-    () => ({
-      state,
-      apiKey,
-      model,
-      setStep,
-      setCv,
-      setJob,
-      loadSample,
-      showDemo,
-      analyze,
-      cancelAnalysis,
-      newAnalysis,
-      setLetterOptions,
-      setLetterText,
-      generateLetter,
-      stopLetter,
-      openKeyDialog,
-      closeKeyDialog,
-    }),
-    [state, apiKey, model, setStep, setCv, setJob, loadSample, showDemo, analyze, cancelAnalysis, newAnalysis, setLetterOptions, setLetterText, generateLetter, stopLetter, openKeyDialog, closeKeyDialog],
+    () => ({ state, setStep, setCv, setJob, loadSample, showDemo, analyze, newAnalysis, setSemantic }),
+    [state, setStep, setCv, setJob, loadSample, showDemo, analyze, newAnalysis, setSemantic],
   );
 
   return <AssistantContext.Provider value={value}>{children}</AssistantContext.Provider>;

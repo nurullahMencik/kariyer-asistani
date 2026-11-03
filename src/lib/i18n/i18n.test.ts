@@ -26,7 +26,7 @@ describe("dictionaries", () => {
 describe("helpers", () => {
   it("interpolates variables and leaves unknown ones visible", () => {
     expect(translate("tr", "length.counter", { count: "1.234", max: "15.000" })).toBe("1.234 / 15.000 karakter");
-    expect(translate("en", "progress.stage.interview", { count: 4 })).toBe("Writing interview questions (4/10)");
+    expect(translate("en", "results.computed", { ms: 42 })).toBe("Computed on your device in 42 ms");
     expect(translate("en", "length.counter", { count: 1 })).toBe("1 / {max} characters");
   });
 

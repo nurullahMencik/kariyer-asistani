@@ -3,7 +3,7 @@
 import { CircleCheck, CircleAlert, ShieldAlert, TriangleAlert } from "lucide-react";
 import { BAND_LABEL, TONE_CLASSES, scoreBand, scoreTone } from "@/components/ui/score";
 import { ScoreRing } from "@/components/ui/score-ring";
-import type { Analysis, BreakdownKey } from "@/lib/ai/schemas";
+import type { Analysis, BreakdownKey } from "@/lib/engine/schemas";
 import { useI18n } from "@/lib/i18n/provider";
 
 const WEIGHTS: Record<BreakdownKey, number> = { technical: 40, experience: 30, education: 15, language: 15 };

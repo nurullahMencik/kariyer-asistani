@@ -21,3 +21,6 @@ blob-report/
 # misc
 .DS_Store
 *.log
+
+# ONNX Runtime files copied from node_modules at build time
+public/ort/

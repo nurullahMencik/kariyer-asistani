@@ -2,7 +2,7 @@
 
 import { CircleCheck, CircleDashed, Clock3, Lightbulb } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import type { Analysis, Impact } from "@/lib/ai/schemas";
+import type { Analysis, Impact } from "@/lib/engine/schemas";
 import { useI18n } from "@/lib/i18n/provider";
 
 const IMPACT_TONE: Record<Impact, "bad" | "warn" | "neutral"> = { high: "bad", medium: "warn", low: "neutral" };

@@ -5,8 +5,8 @@ export const BASE_URL = `http://localhost:${PORT}/kariyer-asistani/`;
 
 /**
  * E2E tests run against the production static export (`npm run build` first), served
- * under the GitHub Pages base path. Calls to api.anthropic.com are intercepted with
- * `page.route`, so the real SDK runs in the browser against mocked responses.
+ * under the GitHub Pages base path. They use the keyword (lexical) mode, so the semantic
+ * model is never downloaded, and they check that no request leaves the page.
  */
 export default defineConfig({
   testDir: "./e2e",

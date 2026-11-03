@@ -82,8 +82,8 @@ export function Workspace() {
   let content: React.ReactNode;
   if (state.step === "cv") content = <CvStep />;
   else if (state.step === "job") content = <JobStep />;
-  else if (analysis.status === "running") content = <AnalysisProgressCard state={analysis} />;
-  else if (analysis.status === "error") content = <ErrorCard error={analysis.error} />;
+  else if (analysis.status === "running") content = <AnalysisProgressCard />;
+  else if (analysis.status === "error") content = <ErrorCard />;
   else if (analysis.status === "done") content = <ResultsView result={analysis.result} />;
   else content = <JobStep />;
 
