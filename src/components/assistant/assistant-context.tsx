@@ -86,7 +86,7 @@ const SEMANTIC_STORAGE_KEY = "ka-semantic";
 
 /** Desktop: on. Phones, coarse pointers and data-saver mode: off (the model is ~135 MB). */
 function defaultSemantic(): boolean {
-  const stored = readStorage("local", SEMANTIC_STORAGE_KEY);
+  const stored = readStorage(SEMANTIC_STORAGE_KEY);
   if (stored === "on") return true;
   if (stored === "off") return false;
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
@@ -243,7 +243,7 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
 
   const setSemantic = useCallback(
     (enabled: boolean) => {
-      writeStorage("local", SEMANTIC_STORAGE_KEY, enabled ? "on" : "off");
+      writeStorage(SEMANTIC_STORAGE_KEY, enabled ? "on" : "off");
       const current = stateRef.current;
       dispatch({ type: "semantic", patch: { enabled } });
       if (!enabled && current.semantic.status === "loading") {

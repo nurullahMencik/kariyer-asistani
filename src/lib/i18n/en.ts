@@ -2,7 +2,6 @@ import type { MessageKey } from "./tr";
 
 export const en: Record<MessageKey, string> = {
   "app.name": "Kariyer Asistanı",
-  "app.tagline": "Job application assistant that runs on your device",
   "app.skip": "Skip to content",
 
   "nav.how": "How it works",

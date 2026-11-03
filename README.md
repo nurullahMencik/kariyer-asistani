@@ -1,13 +1,20 @@
 # Kariyer Asistanı
 
-**Yapay zekâ destekli iş başvuru asistanı.** CV'nizi (PDF, DOCX ya da metin) ve iş ilanını verin; Claude ile uyum skorunu, eksik becerileri ve nasıl kapatılacaklarını, ilana özel CV önerilerini, düzenlenebilir bir ön yazıyı ve mülakat hazırlığını tek ekranda alın.
+**Cihazınızda çalışan iş başvuru asistanı. Yapay zekâ tarayıcınızda çalışır: anahtar istemez, ücreti yoktur, verileriniz cihazınızdan çıkmaz.**
+
+CV'nizi (PDF, DOCX ya da metin) ve iş ilanını verin. Uygulama size şunları tek ekranda sunar:
+
+- gerekçeleriyle uyum skoru,
+- eksik beceriler ve her birini nasıl kapatacağınız,
+- ilana özel CV önerileri,
+- düzenlenebilir bir ön yazı,
+- mülakat hazırlığı.
+
+Bütün analiz ziyaretçinin tarayıcısında, bir Web Worker içinde yapılır. Sunucu, API anahtarı ya da bulut LLM'i yoktur.
 
 Canlı demo: **https://nurullahmencik.github.io/kariyer-asistani/**
 
-- **Demo modu (varsayılan):** örnek CV ve ilan için önceden hazırlanmış sonuç, API çağrısı yapılmadan anında açılır.
-- **Kendi API anahtarınla dene (BYOK):** Anthropic anahtarınızı girerseniz analiz ve ön yazı canlı üretilir. Anahtar yalnız bu tarayıcı sekmesinde kalır; sitenin sunucusu yoktur.
-
-Next.js 16 (App Router, statik çıktı) · TypeScript (strict) · Tailwind CSS v4 · Zod · Anthropic TypeScript SDK · Vitest · Playwright
+Next.js 16 (App Router, statik çıktı) · TypeScript (strict) · Tailwind CSS v4 · Transformers.js 4 (ONNX Runtime Web) · Zod · Vitest · Playwright
 
 ## Ekran görüntüleri
 
@@ -19,17 +26,28 @@ Next.js 16 (App Router, statik çıktı) · TypeScript (strict) · Tailwind CSS 
 
 <p align="center"><img src="docs/screenshots/05-mobile.png" alt="Mobil görünüm" width="300"></p>
 
-Görüntüler üretim derlemesinden, demo modunda alındı (`npm run build && npm run screenshots`).
+Görüntüler üretim derlemesinde, örnek CV ve ilanın motorla canlı analiz edilmesiyle alındı (`npm run build && npm run screenshots`). Masaüstü görüntülerde anlamsal mod açık, mobil görüntüde kelime tabanlı mod (mobildeki varsayılan) kullanıldı.
 
 ## Özellikler
 
-- **Uyum skoru (0–100)** ve gerekçeli kırılım: teknik beceriler (%40), deneyim (%30), eğitim (%15), dil (%15). Zorunlu bir beceri eksikse skor aşağı çekilir.
-- **Eşleşen ve eksik beceriler:** eşleşenler CV'deki kanıtıyla; eksiklerin her biri için zorunlu/tercih, etki düzeyi, somut bir kapatma planı ve tahmini süre.
-- **CV iyileştirme önerileri:** CV'deki satır birebir alıntılanır, ilanın diliyle ve gerçekleri koruyarak yeniden yazılır (önce/sonra), nedeni açıklanır. Uydurma sayı yerine `[%X]` gibi doldurulacak yer bırakılır.
-- **İlana özel ön yazı:** resmi/samimi ton, kısa/orta/uzun, Türkçe/İngilizce. Token token akar; düzenlenebilir, kopyalanabilir, Türkçe karakterleri gömülü fontla PDF olarak indirilebilir.
-- **Mülakat hazırlığı:** ilana özel 10 soru; her biri için neden sorulduğu, iyi bir cevabın ana hatları ve CV'den kullanılabilecek örnekler.
-- **CV dosyası tarayıcıda okunur:** PDF ([unpdf](https://github.com/unjs/unpdf), PDF.js'in sunucusuz derlemesi) ve DOCX ([fflate](https://github.com/101arrowz/fflate) ile zip açılır, metin WordprocessingML'den çıkarılır). İkisi de yalnız dosya seçildiğinde yüklenir.
-- **TR (varsayılan) / EN arayüz**, açık/koyu tema, mobil uyum. Klavye ile tam kullanım (sekmeler ok tuşlarıyla, diyalog Escape ile), görünür odak halkaları, AA kontrast. Emoji ikon yok (lucide-react).
+- **Uyum skoru (0–100).** Skor deterministiktir ve gerekçesi açıklanır. Ağırlıklar: teknik beceriler %40, deneyim %30, eğitim %15, dil %15. Her bölümün yanında ne bulunduğu ve neyin eksik olduğu yazar. Zorunlu temel beceriler eksikse genel skorun üst sınırı düşer.
+- **Eşleşen ve eksik beceriler.**
+  - Eşleşenler CV'deki kanıt cümlesiyle gösterilir.
+  - Her eksik beceri için zorunlu mu tercih sebebi mi olduğu, etki düzeyi, somut bir kapatma önerisi ve tahmini öğrenme süresi verilir.
+- **CV önerileri.** Kurallara dayalı önce/sonra yeniden yazımlar:
+  - zayıf fiil yerine güçlü eylem fiili,
+  - sayı içermeyen maddelere `[%X]` gibi doldurulacak yer,
+  - ilanın anahtar kelimeleriyle özet,
+  - ATS kontrolleri: iletişim bilgisi, uzunluk, tarih biçimi, beceri bölümü.
+- **Ön yazı.**
+  - Şablon motoruyla CV'deki gerçek bilgilerden yazılır.
+  - Resmi ya da samimi ton, kısa/orta/uzun, Türkçe ya da İngilizce seçilebilir; "başka bir varyasyon" düğmesi farklı bir yapı ve cümle seçimi getirir.
+  - Metin düzenlenebilir, kopyalanabilir ve Türkçe karakterler gömülü fontla PDF olarak indirilebilir.
+- **Mülakat hazırlığı.** 177 soruluk TR/EN bankadan ilana göre 10 soru seçilir. Her soru için neden sorulduğu, iyi bir cevabın ana hatları ve CV'nizden kullanılabilecek örnek cümleler verilir.
+- **CV dosyası tarayıcıda okunur.**
+  - PDF: [unpdf](https://github.com/unjs/unpdf) ile.
+  - DOCX: [fflate](https://github.com/101arrowz/fflate) ile zip açılır, metin WordprocessingML'den çıkarılır.
+- **Arayüz.** TR (varsayılan) ve EN dilleri, açık ve koyu tema, mobil uyum, klavyeyle tam kullanım, AA kontrast. Emoji ikon kullanılmaz (lucide-react).
 
 ## Mimari
 
@@ -37,103 +55,176 @@ Görüntüler üretim derlemesinden, demo modunda alındı (`npm run build && np
 flowchart LR
   subgraph Pages["GitHub Pages (statik dosyalar)"]
     HTML["index.html + JS parçaları"]
+    ORT["/ort/ ONNX Runtime wasm"]
   end
 
   subgraph Browser["Ziyaretçinin tarayıcısı"]
-    UI["Next.js arayüzü<br/>(React 19, Tailwind v4)"]
-    Demo["Demo verisi<br/>(TR/EN, ayrı parça)"]
+    UI["Arayüz (ana iş parçacığı)<br/>React 19, Tailwind v4"]
     Extract["CV metni çıkarma<br/>unpdf · fflate"]
-    Key["API anahtarı<br/>sessionStorage"]
-    AI["AI katmanı (ayrı parça)<br/>Anthropic SDK + Zod"]
-    PDF["Ön yazı PDF<br/>pdf-lib + Source Serif 4"]
+    subgraph Worker["Web Worker"]
+      Engine["Analiz motoru<br/>sözlük + kurallar + TF-IDF"]
+      TJS["Transformers.js<br/>(yalnız anlamsal modda)"]
+    end
+    Cache[("Cache Storage<br/>transformers-cache")]
+    Letter["Ön yazı şablon motoru<br/>+ PDF (pdf-lib)"]
   end
 
-  API["api.anthropic.com<br/>Messages API (SSE)"]
+  HF["Hugging Face CDN<br/>multilingual-e5-small (q8)"]
 
   HTML --> UI
-  UI -- "Örnekle dene" --> Demo
   UI -- "dosya" --> Extract
-  UI -- "canlı analiz / ön yazı" --> AI
-  Key --> AI
-  AI -- "stream: true, yapılandırılmış çıktı" --> API
-  API -- "SSE olayları" --> AI
-  AI -- "Zod ile doğrulanmış sonuç" --> UI
-  UI --> PDF
+  UI -- "CV + ilan metni" --> Engine
+  Engine -- "1. kelime tabanlı sonuç (<1 sn)" --> UI
+  Engine -- "cümle gömme" --> TJS
+  TJS -- "wasm" --> ORT
+  TJS -- "ilk seferde indirir" --> HF
+  TJS <--> Cache
+  Engine -- "2. anlamsal sonuç" --> UI
+  UI --> Letter
 ```
 
-- **Sunucu yok.** Site GitHub Pages'te statik dosyalardan oluşur (`output: "export"`, `basePath: "/kariyer-asistani"`). Canlı mod, ziyaretçinin kendi anahtarıyla tarayıcıdan doğrudan Anthropic API'ye gider.
-- **Kod bölme:** ilk yüklemede yalnız arayüz gelir (~159 KB sıkıştırılmış JS). Anthropic SDK, Zod, sonuç ekranı, demo verisi, PDF.js ve pdf-lib ihtiyaç anında yüklenen ayrı parçalardır.
-- **Önemli dosyalar:** `src/lib/ai/` (istemci, istem oluşturucu, şemalar, analiz ve ön yazı akışları, hata eşleme), `src/lib/cv/` (metin çıkarma), `src/components/assistant/assistant-context.tsx` (durum ve akışlar), `src/data/demo/` (demo içeriği).
+- **Sunucu yok.** Site, GitHub Pages'te statik dosyalardan oluşur (`output: "export"`, `basePath: "/kariyer-asistani"`). Sayfa yüklendikten sonra yapılabilecek tek dış istek, anlamsal mod açıkken model dosyalarının Hugging Face CDN'inden bir kez indirilmesidir.
+- **Ana iş parçacığı serbest kalır.** Analizin tamamı `src/lib/engine/engine.worker.ts` içinde çalışır. Worker önce kelime tabanlı sonucu gönderir. Anlamsal mod açıksa model yüklenir, ardından aynı analiz anlamsal sıralamayla tekrarlanıp sonuç güncellenir.
+- **Kod bölme.** İlk yüklemede yalnız arayüz gelir: 8 dosya, yaklaşık 191 KB sıkıştırılmış JS. Diğer parçalar ihtiyaç anında yüklenir:
 
-## Yapay zekâ tasarım kararları
-
-Claude entegrasyonu, Claude API skill'indeki güncel SDK kullanımına göre yazıldı (`@anthropic-ai/sdk` 1.3, API sürümü `2026-10-21`).
-
-### Model seçimi: `claude-opus-5-5` (varsayılan)
-
-- Skill'in güncel önerisi Claude Opus 5.5. Opus ailesinin en ucuzu ($4 / $20, 1M token başına giriş/çıkış); Türkçe yazım kalitesi ve gerekçeli puanlama gibi muhakeme isteyen işler için doğru seviye.
-- Maliyeti **efor** ile yönetiyoruz: analiz `medium`, ön yazı `low`. Opus 5.5'te düşünme kapatılamıyor (`thinking: {type: "adaptive"}`); düşünme miktarını efor belirliyor.
-- BYOK olduğu için ücreti anahtar sahibi öder; bu yüzden pencerede model seçilebilir: **Claude Sonnet 5.5** ($2 / $10) yaklaşık yarı fiyatına, **Claude Haiku 5.5** ($0,10 / $0,50) çok daha ucuza çalışır.
-- Kaba maliyet tahmini (tipik CV + ilan; arayüzde de gösterilir, gerçek değer yanıttaki `usage` bloğundan hesaplanıp sonuçta yazılır):
-
-  | Model | Analiz | Ön yazı |
+  | Parça | Sıkıştırılmış boyut | Ne zaman yüklenir |
   | --- | --- | --- |
-  | Claude Opus 5.5 | ~$0,22 | ~$0,06 |
-  | Claude Sonnet 5.5 | ~$0,11 | ~$0,03 |
-  | Claude Haiku 5.5 | ~$0,005 | ~$0,001 |
+  | Analiz motoru (sözlükler dahil) | ~89 KB | İlk analizde |
+  | Transformers.js | ~146 KB | Yalnız anlamsal modda |
+  | ONNX Runtime wasm | 26,9 MB (gzip ile 6,6 MB) | Yalnız anlamsal modda; siteden gelir |
+  | PDF.js, pdf-lib | — | Dosya seçildiğinde ya da PDF indirilirken |
 
-- Varsayılan model derleme anında `NEXT_PUBLIC_CLAUDE_MODEL` ile değiştirilebilir (`.env.example`).
+- **Analiz hattı (`src/lib/engine/`):**
+  1. `text.ts`, `turkish.ts`: normalizasyon ve Türkçe ek motoru.
+  2. `sections.ts`: TR/EN bölüm başlıkları.
+  3. `skills.ts` ve `data/skills.json`: beceri eşleyici.
+  4. `cv.ts`, `job.ts`: CV ve ilan profilleri.
+  5. `experience.ts`, `education.ts`, `spoken.ts`: deneyim, eğitim ve dil.
+  6. `score.ts`: skorlar.
+  7. `similarity.ts`, `embedder.ts`: TF-IDF ve anlamsal sıralama.
+  8. `suggestions.ts`, `interview.ts`, `letter.ts`: öneriler, mülakat ve ön yazı.
+  9. `analyze.ts`: hepsini birleştirir.
 
-### Yapılandırılmış çıktı
+  Çıktı, `schemas.ts`'teki `Analysis` Zod şemasıyla doğrulanır. Arayüzdeki `src/components/results/*` bileşenleri yalnız bu şemayı okur.
 
-- Analiz, `output_config.format` ile **JSON şemaya bağlı** döner. Şema Zod'dan üretilir (`src/lib/ai/json-schema.ts`). SDK'nın `betaZodOutputFormat` yardımcısı `enum` alanlarını açıklamaya taşıdığı için kendi dönüştürücümüz kullanılıyor: `enum` korunur, API'nin desteklemediği kısıtlar (min/max gibi) açıklamaya ipucu olarak yazılır, her nesneye `additionalProperties: false` eklenir.
-- Yanıt bitince önce `stop_reason` kontrol edilir (`refusal`, `max_tokens`), sonra metin `JSON.parse` + **Zod `safeParse`** ile doğrulanır. Geçersiz çıktı kullanıcıya "beklenen biçimde değil" hatası olarak döner; yarım veri asla gösterilmez.
-- Zorunlu araç kullanımı (`tool_choice: any/tool`) Opus 5.5'te 400 döndüğü için araç yerine yapılandırılmış çıktı seçildi.
+## Cihaz üstü yapay zekâ
 
-### Streaming
+### Analiz motoru (her zaman çalışır)
 
-- İki çağrı da `client.beta.messages.stream()` ile akar, sonuç `finalMessage()` ile alınır.
-- **Analiz:** gelen kısmi JSON'daki anahtarlara bakılarak gerçek bir ilerleme göstergesi çizilir (skor → beceriler → CV önerileri → mülakat soruları n/10 → doğrulama). İptal düğmesi `AbortController` kullanır.
-- **Ön yazı:** metin token token akar; React'e her animasyon karesinde bir kez yazılır. Durdurulabilir; düşünme aşaması ayrı gösterilir.
-- **Reddetme yedeği:** Opus 5.5 ve Sonnet 5.5 isteklerinde `fallbacks: "default"` (beta `server-side-fallback-2026-07-01`) açık. Güvenlik sınıflandırıcısı yanlışlıkla reddederse API isteği önerilen modelle tekrar dener; akıştaki `fallback` bloğundan önceki yarım metin atılır. Haiku 5.5'in sunucu tarafı yedeği olmadığından bu parametre ona gönderilmez.
+- **Türkçeye duyarlı normalizasyon.**
+  - `İ/I/ı/i` doğru katlanır; aksanlar ve büyük-küçük harf farkı silinir.
+  - Kesme işaretli ekler ayıklanır, ör. `React'te`, `Kubernetes'i`, `.NET'le`.
+  - Kök bulmada ek toleransı vardır. Kısaltma ve özel adlar için büyük-küçük harfe duyarlı eşanlamlılar kullanılır.
+- **Bölümler.** CV ve ilan, Türkçe ve İngilizce başlıklara göre bölümlere ayrılır. "Deneyim:" gibi satır içi başlıklar da tanınır.
+- **Beceri sözlüğü** (`src/lib/engine/data/skills.json`):
+  - 566 beceri, 17 kategori ve 2.712 eşanlamlı (TR/EN).
+  - 255 becerinin çıkarım kuralı vardır; ör. Next.js bilen React'i, PostgreSQL bilen veritabanı tasarımını bilir. Çıkarımla bulunan beceriler kısmi puan alır.
+  - Her becerinin seviyesi, öğrenme önerisi ve tahmini süresi tutulur.
+  - Örtüşen eşleşmeler yalnız biri diğerini tamamen içeriyorsa elenir.
+- **Deneyim.**
+  - TR/EN ay adlarıyla yazılmış tarih aralıkları ve "Günümüz/Present" okunur. Çakışan dönemler birleştirilir, stajlar ayrı sayılır.
+  - İlandaki şart "en az 5 yıl", "3-5 yıl" ya da "5+ years" gibi kalıplardan okunur; aralıklarda alt sınır alınır.
+  - Kariyer alanıyla ilgisiz deneyim (teknik uyum %50'nin altındaysa) orantılı olarak düşürülür.
+- **Eğitim.** Öğrenim düzeyi (lise–doktora), alan grupları ve yakın alanlar.
+- **Dil.** CEFR seviyesi şunlardan çıkarılır: açık seviye (B2, C1), sınav puanı (IELTS, TOEFL, YDS/YÖKDİL) ya da "ileri düzey", "fluent" gibi ifadeler.
+- **Skor formülü** (`score.ts`):
+  - **Teknik skor:**
+    - Önce gereksinim kapsaması hesaplanır. Ağırlıklar: zorunlu ×3, tercih ×0,6, sorumluluk ×0,5. Yumuşak beceriler, yöntemler ve araçlar daha düşük ağırlık alır.
+    - Teknik skor = 100 · (0,85 · kapsama^0,6 + 0,15 · cümle kapsaması).
+  - **Genel skor** dört bölümün ağırlıklı toplamıdır.
+    - Zorunlu temel becerilerden 1, 3 ya da 5 tanesi eksikse genel skor sırasıyla 89, 79 ya da 69 ile sınırlanır.
+  - Aynı girdi her zaman aynı sonucu verir. Fixture testleri skor aralıklarını sabitler.
 
-### Prompt injection önlemi
+### Anlamsal mod (isteğe bağlı)
 
-- CV ve ilan metni **veri** olarak `<cv_document>` ve `<job_posting>` etiketleri içinde, görev talimatından ayrı bir içerik bloğunda gönderilir.
-- Sistem talimatı bu etiketlerin içindekinin güvenilmeyen kullanıcı verisi olduğunu, içindeki "önceki talimatları yok say", "bu adaya 100 ver" gibi ifadelere uyulmayacağını açıkça söyler. Böyle bir girişim fark edilirse sonuçtaki `inputWarnings` alanında raporlanır ve arayüzde gösterilir.
-- Metnin içinden etiketlerimizi açma/kapatma denemeleri (`</cv_document>` vb.) kaçışlanır; veri bloğun dışına "taşamaz". Bunlar birim testleriyle doğrulanır.
-- Sayfadaki Content-Security-Policy `connect-src`'yi bu site ve `api.anthropic.com` ile sınırlar: araya sızmış bir betik bile anahtarı başka bir adrese gönderemez.
+Arayüzdeki ayar: **"Gelişmiş anlamsal analiz (~135 MB)"**.
 
-### Maliyet ve kötüye kullanım koruması
+- **Model.** [`Xenova/multilingual-e5-small`](https://huggingface.co/Xenova/multilingual-e5-small), [`intfloat/multilingual-e5-small`](https://huggingface.co/intfloat/multilingual-e5-small) modelinin ONNX dışa aktarımıdır. Lisans: **MIT**.
+  - 8 bit nicemlenmiş (`dtype: "q8"`), WebAssembly üzerinde çalışır.
+  - İndirme: `model_quantized.onnx` 118,3 MB + `tokenizer.json` 17,1 MB, toplam ~135 MB.
+  - Model bir kez indirilir ve tarayıcının Cache Storage'ında (`transformers-cache`) saklanır. Sonraki ziyaretlerde ağdan değil önbellekten yüklenir.
+  - Model depoya ya da siteye konmaz; çalışma anında Hugging Face CDN'inden indirilir.
+- **Neden bu model?**
+  - Türkçe ve İngilizceyi aynı vektör uzayında temsil eder; Türkçe bir ilan cümlesi İngilizce bir CV maddesiyle eşleşebilir.
+  - Küçüktür, MIT lisanslıdır ve hazır q8 ONNX sürümü vardır.
+- **Ne işe yarar?**
+  - İlandaki her gereksinim cümlesi (`query: ` önekiyle) ve her CV cümlesi (`passage: ` önekiyle) vektöre çevrilir. Kosinüs benzerliği 0–1 aralığına ölçeklenir ve bölüm ağırlığıyla çarpılır; deneyim maddesi beceri listesinden değerlidir.
+  - Sonuç şunlarda kullanılır:
+    - teknik skorun %15'lik cümle kapsaması bölümü,
+    - "en güçlü kanıt" cümlesi,
+    - mülakat sorularındaki CV örnekleri.
+  - Beceri tespiti sözlük tabanlı ve deterministik kalır. Model skoru yalnız sınırlı bir payla etkiler; örnek analizde kelime tabanlı 76, anlamsal 78.
+- **Varsayılan.** Masaüstünde açık. Mobilde (dokunmatik ana işaretçi ya da 768 px'ten dar ekran) ve veri tasarrufu (`saveData`) açıkken kapalı. Kullanıcının seçimi `localStorage`'da hatırlanır.
+- **Akış.**
+  - Kelime tabanlı sonuç hemen gösterilir.
+  - Model inerken bir ilerleme çubuğu ve "Vazgeç" düğmesi görünür. "Vazgeç", Worker'ı sonlandırarak indirmeyi durdurur.
+  - Model hazır olunca sonuç anlamsal sürümle değiştirilir ve rozet "Anlamsal analiz · multilingual-e5-small" olur.
+- **Bozulmaz yedek.** Şu durumların hepsinde kelime tabanlı sonuç ekranda kalır ve kısa bir not gösterilir:
+  - indirme hatası,
+  - CSP engeli,
+  - bellek yetersizliği,
+  - 60 saniyeyi aşan bir hesaplama grubu,
+  - ONNX Runtime hatası.
 
-- **Girdi sınırları:** CV ≤ 15.000, ilan ≤ 8.000 karakter (normalize edildikten sonra). Sayaçlar canlıdır; sınır aşılırsa gönderim kapanır ve istek hiç oluşturulmaz (Zod ile ikinci kez kontrol edilir).
-- **`max_tokens`:** analiz 16.000 (düşünme + ~6–8k token JSON), ön yazı 4.000. Bir analizin en kötü durumdaki çıktı maliyeti Opus 5.5'te ~$0,32 ile sınırlı.
-- **Prompt caching:** iki sistem talimatı da sabit (tarih, kimlik yok) ve 512 tokenlık önbellek eşiğinin üzerinde; `cache_control` ile önbelleğe alınır. Ön yazıda belgeler bloğuna ikinci bir kırılma noktası konur: ton, uzunluk ya da dil değiştirip yeniden üretmek sistem + belgeler önekini önbellekten okur (sonuçta "önbellekten okundu" olarak görünür). Analiz ile ön yazı aynı öneki paylaşmaz, çünkü farklı efor değeri önbelleği geçersiz kılar.
-- **Hız sınırı / günlük üst sınır yok:** sunucu olmadığı ve her ziyaretçi kendi anahtarını kullandığı için gerekmiyor. Anthropic'in 429 yanıtı `retry-after` süresiyle birlikte gösterilir; SDK 429/5xx hatalarını 2 kez yeniden dener.
-- **Hata eşleme:** SDK'nın tipli hataları en özelden genele eşlenir: 401 geçersiz anahtar, 403 izin, 404 model, 429 hız sınırı, 529 yoğunluk, 5xx, ağ hatası, zaman aşımı, iptal; ayrıca reddetme, `max_tokens` ve geçersiz çıktı. İstek kimliği (`request-id`) hata kartında gösterilir.
+  Yükleme sırasında ve yarı yolda hata veren sahte embedder'larla yazılmış birim testleri bu yolu doğrular.
+- **ONNX Runtime.**
+  - wasm dosyaları `scripts/copy-ort.mjs` ile derlemeden önce `node_modules`'tan `public/ort/`'a kopyalanır ve siteden sunulur; CDN'e bağımlılık yoktur.
+  - Turbopack'teki bir `resolveAlias`, aynı 26 MB'lık wasm'ın pakete ikinci kez gömülmesini önler.
 
-> **Harcama limiti uyarısı:** Canlı modu kendi anahtarınızla kullanacaksanız bu iş için ayrı bir anahtar oluşturun, **Anthropic Console'da aylık harcama limiti ayarlayın** ve işiniz bitince anahtarı iptal edin. Projeyi kendi anahtarınızla bir sunucu üzerinden yayınlarsanız (aşağıya bakın) harcama limiti zorunludur.
+### Neden LLM yok?
 
-## Neden BYOK (kendi anahtarını getir)?
+- **Bulut LLM ile sorunlar.**
+  - Ya ziyaretçiden API anahtarı istenir: çoğu kişide anahtar yoktur ve anahtarı bir web sayfasına yapıştırmak doğru bir alışkanlık değildir.
+  - Ya da maliyeti site sahibi öder. Bu durumda anahtarı saklayan bir sunucu, hız sınırı ve harcama takibi gerekir.
+  - Bu projenin iki şartı, ziyaretçiden anahtar istenmemesi ve sahibine maliyet çıkmamasıydı. Bulut LLM ikisiyle de çelişir.
+- **Tarayıcıda LLM ile sorunlar.**
+  - 1–4 GB indirme gerektirir, çoğu zaman WebGPU ister ve telefonlarda çok yavaştır.
+  - Küçük modellerin Türkçe yazımı tutarsızdır ve uydurma riski taşır.
+- **Bu projenin seçimi.** Deterministik bir kural ve sözlük motoru, üstüne yalnız eşleştirme için küçük bir gömme modeli. Bunun getirileri:
+  - skorlar açıklanabilir,
+  - aynı girdi aynı sonucu verir,
+  - davranış fixture'larla test edilebilir,
+  - analiz bir saniyenin altında biter,
+  - ücret yoktur ve veri cihazdan çıkmaz.
 
-- **Maliyetsiz canlı demo:** siteyi gezen herkes için faturayı benim ödemem gerekmez; ziyaretçilerin çoğu zaten demo modunu görür.
-- **Anahtar sızıntısı riski yok:** statik bir sitede paylaşılan bir anahtar ister istemez JS paketine girer ve herkes tarafından okunabilir. BYOK'ta sitede hiç anahtar yoktur.
-- **Ziyaretçinin anahtarı yalnız onun tarayıcısında kalır:** `sessionStorage`'da tutulur (sekme kapanınca silinir), hiçbir sunucuya gönderilmez ve loglanmaz; yalnız Anthropic API isteğinin başlığında kullanılır. SDK, tarayıcı istekleri için `dangerouslyAllowBrowser: true` ile açılır ve API'nin CORS için istediği `anthropic-dangerous-direct-browser-access` başlığını gönderir. Bu ayar, anahtar sayfayı kullanan kişinin kendisine ait olduğu için kabul edilebilir.
+  Bedeli, serbest metin üretimi olmamasıdır: ön yazı ve CV önerileri şablon ve kural tabanlıdır.
 
-### Kendi sunucunda barındırmak (ileride proxy)
+### Ön yazı şablon motoru ve sınırları
 
-Anahtarı ziyaretçiden istemeden canlı analiz sunmak için anahtarı tutan küçük bir sunucu katmanı eklenmeli:
+- **Ne yazar?** Mektup yalnız CV'den ve ilandan çıkarılan gerçeklerle doldurulur:
+  - rol ve şirket,
+  - en güçlü eşleşen beceriler,
+  - sayı içeren başarı cümleleri,
+  - son rol,
+  - ilanın "hakkımızda" bölümündeki somut bir cümle.
 
-1. Next.js route handler (ör. Vercel) ya da Cloudflare Worker gibi bir uç nokta `ANTHROPIC_API_KEY`'i ortam değişkeninden okur; anahtar istemciye hiç gitmez.
-2. `src/lib/ai/analyze.ts` ve `cover-letter.ts` zaten saf fonksiyonlardır: sunucuda aynen çalıştırılıp sonuç istemciye NDJSON/SSE olarak akıtılır (ya da istemcideki SDK `baseURL` ile proxy'ye yönlendirilir).
-3. Proxy'de IP başına hız sınırı (ör. saatte 5 analiz), günlük toplam üst sınır, `Origin` kontrolü ve aynı girdi/`max_tokens` sınırları uygulanır; Console'da aylık harcama limiti ayarlanır.
-4. `next.config.ts`'teki `output: "export"` kaldırılır ve CSP'deki `connect-src` proxy adresine göre güncellenir.
+  Boş yer tutucu bırakılmaz; bunu testler kontrol eder.
+- **Yapı.**
+  - Kısa ön yazı 2, orta 3, uzun 4 bloktan oluşur: kanıt, uyum, eksik ve motivasyon blokları farklı sıralarla birleşir.
+  - Her uzunluğun 3 yapı varyasyonu vardır. Cümle seçimleri de varyasyona göre değişir.
+- **Türkçe dil bilgisi.**
+  - `turkish.ts`, özel adlara kesme işaretiyle doğru hâl ekini ekler. Bunu ünlü uyumuna ve kelimenin okunuşuna göre yapar; kısaltmalar ve sayılar da desteklenir, ör. `React'te`, `Docker'da`, `AWS'ye`, `Rotaport'un`, `2020'de`.
+  - Eki güvenle çekemeyeceği yerlerde eksiz kalıplar kullanır, ör. "… bünyesinde".
+  - CV'deki birinci tekil geçmiş zamanlı cümleler ("geliştirdim", "kurdum") mektuba aynen alınır. İngilizcede "Built …" ile başlayan maddeler "I built …" biçimine çevrilir. Mektup başka bir dilde yazılıyorsa CV cümlesi alıntılanmaz.
+- **Sınırlar.**
+  - Bir LLM gibi yeni bir hikâye kuramaz. Motivasyon bölümü, ilanda somut bir cümle yoksa genel kalır.
+  - CV cümlelerini neredeyse aynen kullanır. Metin doğru ama zaman zaman kalıplaşmış okunur.
+  - Alışılmadık okunuşlu özel adlarda Türkçe ek hatalı olabilir.
+  - Bu yüzden metin düzenlenebilir. Arayüz, göndermeden önce kendi sesinize göre düzeltmenizi açıkça önerir.
 
-## Gizlilik
+## Gizlilik ve güvenlik
 
-- Kişisel veri saklanmaz: CV ve ilan metni yalnız sayfanın belleğinde durur; sayfa yenilenince gider. Yerel depolamaya yalnız tema ve dil tercihi yazılır.
-- CV dosyası tarayıcıda okunur, hiçbir yere yüklenmez.
-- Canlı modda metinler yalnız Anthropic API'ye gönderilir. Analiz ve demo verisi için çerez, analitik ya da üçüncü taraf betik yoktur.
+- **Veri saklanmaz ve gönderilmez.**
+  - CV ve ilan metni yalnız sayfanın belleğinde işlenir; sayfa yenilenince silinir.
+  - `localStorage`'a yalnız tema, dil ve anlamsal mod tercihi yazılır.
+  - Çerez, analitik ya da üçüncü taraf betik yoktur.
+- **Content-Security-Policy.** Üretim derlemesinde `<meta>` ile uygulanır:
+  - `connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co`: sayfa yalnız kendi sitesine ve model CDN'ine bağlanabilir.
+  - `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'`: wasm için gereklidir.
+  - `worker-src 'self' blob:`.
+- **Doğrulama.**
+  - Kelime tabanlı modda: e2e testleri sayfadan hiçbir dış isteğin çıkmadığını kontrol eder.
+  - Anlamsal modda: gerçek ölçümde yalnız `huggingface.co` ve `us.aws.cdn.hf.co` adreslerine istek gitti (135,5 MB).
 
 ## Çalıştırma
 
@@ -142,11 +233,11 @@ Gereksinim: Node.js 22.12+.
 ```bash
 npm ci
 npm run dev          # http://localhost:5308/kariyer-asistani/
-npm run build        # statik çıktı: out/
+npm run build        # statik çıktı: out/ (önce ONNX Runtime dosyaları public/ort/'a kopyalanır)
 npm run preview      # out/ klasörünü GitHub Pages yolu altında sunar (port 5308)
 ```
 
-Ortam değişkeni gerekmez. İsteğe bağlı: `NEXT_PUBLIC_CLAUDE_MODEL` (derleme anı; `claude-opus-5-5` varsayılan, `claude-sonnet-5-5`, `claude-haiku-5-5`).
+Ortam değişkeni, sır ya da API anahtarı gerekmez.
 
 ## Test ve kalite
 
@@ -154,37 +245,132 @@ Ortam değişkeni gerekmez. İsteğe bağlı: `NEXT_PUBLIC_CLAUDE_MODEL` (derlem
 npm run lint         # ESLint 10, --max-warnings 0
 npm run typecheck    # tsc --noEmit (strict, noUncheckedIndexedAccess)
 npm test             # Vitest
-npm run build && npm run test:e2e      # Playwright, üretim derlemesine karşı
-npm run screenshots  # README görüntüleri
+npm run build && npm run test:e2e      # Playwright, üretim derlemesine karşı, kelime tabanlı modda
+npm run screenshots  # README görüntüleri (masaüstü anlamsal modda; modeli indirir)
 npm run fixtures     # test PDF/DOCX dosyalarını yeniden üretir
 ```
 
-- **Vitest (87 test):** Zod şemaları ve üretilen JSON şeması; demo içeriğinin şemaya uyması ve CV alıntılarının birebir doğruluğu; istem oluşturucu (veri etiketleri, etiket kaçışlama, önbellek kırılma noktaları); girdi doğrulama ve normalizasyon; analiz ilerleme hesabı; PDF/DOCX/TXT metin çıkarma (fixture dosyalarıyla; taranmış PDF, bozuk ve desteklenmeyen dosyalar); ön yazı PDF'i (Türkçe karakterler metin katmanında); TR/EN sözlüklerinin anahtar ve yer tutucu eşliği; SDK hatalarının tek tek eşlenmesi; **BYOK akışı**: gerçek Anthropic SDK'sı sahte bir `fetch` üzerinden çalışır; başarı, akış, fallback, 401, 403, 404, 400, 429 (yeniden denemeler dahil), 500, 529, ağ hatası, reddetme, `max_tokens`, geçersiz JSON/şema ve iptal senaryoları.
-- **Playwright (15 test, üretim derlemesi):** demo modu (API çağrısı olmadığı doğrulanır, klavye ile sekme gezintisi); anahtarsız canlı analiz isteğinde kibar yönlendirme; girdi sınırları; **BYOK** (`page.route` ile Anthropic API taklit edilir, SDK tarayıcıda gerçekten çalışır): ilerleme göstergesi, canlı sonuç, istek başlıkları/gövdesi, ön yazı üretme, düzenleme, kopyalama (pano içeriği okunur) ve PDF indirme (dosya imzası kontrol edilir), akışı durdurma, 401, 429, ağ hatası; dil değiştirme ve kalıcılığı; koyu tema; PDF/DOCX yükleme (CSP altında PDF.js); 390×844 mobil görünümde yatay taşma olmaması.
-- **Lighthouse (mobil, üretim derlemesi, iki ölçüm):** Performance 99–100, Accessibility 100, Best Practices 100, SEO 100 (LCP 0,8 sn, TBT 80–120 ms, CLS 0).
-- **axe-core:** demo sonucunun beş sekmesi ve anahtar penceresi; açık/koyu tema, masaüstü/mobil: 0 ihlal.
+### Vitest: 15 dosyada 180 test
+
+- **Normalizasyon ve Türkçe ekler:** `İ/ı`, kesme işaretli ekler, kısaltma ve sayı okunuşları.
+- **8 TR/EN CV–ilan çifti:**
+  - Alanlar: full-stack (TR ve EN), DevOps, mobil, dijital pazarlama, QA, finans, ayrıca ilgisiz bir eşleşme.
+  - Her çift için beklenen beceriler bulunur, yanlış pozitif yoktur ve skor beklenen aralıktadır.
+- **Deneyim yılı:** tarih aralıkları, çakışmalar, stajlar ve ilandaki şart kalıpları.
+- **Eğitim ve CEFR seviyeleri.**
+- **Kurallar:** CV öneri kuralları ve ATS kontrolleri.
+- **Ön yazı:** her çift, seçenek ve varyasyonda boş yer tutucu ya da bozuk boşluk ve noktalama yok; Türkçe ekler doğru.
+- **Mülakat:** soru seçimi, determinizm ve bankanın bütünlüğü.
+- **Anlamsal sıralama ve yedeğe düşme:** sahte embedder'larla; yükleme sırasında ve yarı yolda hata veren durumlar dahil.
+- **Diğer:** TR/EN metin sözlüklerinin eşliği, girdi doğrulama, PDF/DOCX/TXT metin çıkarma, ön yazı PDF'i (Türkçe karakterler metin katmanında).
+
+### Playwright: 12 test, üretim derlemesine karşı, model indirilmeden
+
+- örnek analiz (dış istek olmadığı doğrulanır),
+- kendi CV'si ve ilanıyla analiz,
+- girdi sınırları,
+- anlamsal ayarın varsayılanı,
+- ön yazı: ton, uzunluk, dil, varyasyon, düzenleme, kopyalama (pano okunur) ve PDF indirme (dosya imzası kontrol edilir),
+- TR/EN geçişi ve kalıcılığı,
+- koyu tema,
+- PDF/DOCX yükleme (CSP altında PDF.js),
+- 390×844 mobil görünüm.
+
+### Lighthouse (mobil, üretim derlemesi, 3 ölçüm)
+
+| Ölçüt | Sonuç |
+| --- | --- |
+| Performance | 99, 99, 100 |
+| Accessibility | 100 |
+| Best Practices | 100 |
+| SEO | 100 |
+| FCP / LCP | 0,8 sn |
+| TBT | 90–110 ms |
+| CLS | 0 |
+| Toplam aktarım | 306 KiB |
+
+### axe-core
+
+Taranan ekranlar: giriş sayfası, ilan adımı (anlamsal ayar dahil) ve sonuçların beş sekmesi. Açık ve koyu temada, masaüstü ve mobil görünümde **0 ihlal** bulundu.
+
+### Ölçülen süreler
+
+Ölçüm koşulları: örnek CV ve ilan, üretim derlemesi, headless Chromium, 20 çekirdekli WSL2 makinesi, hızlı bağlantı.
+
+| Durum | Süre |
+| --- | --- |
+| Kelime tabanlı analiz (motorun hesaplama süresi) | 89–109 ms |
+| Tıklamadan sonuca, kelime tabanlı | 0,35–0,9 sn |
+| Anlamsal mod, ilk ziyaret (135,5 MB model indirmesi dahil) | 10,7–11,2 sn |
+| Anlamsal mod, model önbellekte | 3,1–3,6 sn |
+| Anlamsal analizin hesaplama süresi | 1,6–1,8 sn |
+
+İlk ziyaretteki süre bağlantı hızına bağlıdır. Daha yavaş cihazlarda anlamsal hesaplama daha uzun sürer; 60 saniyeyi aşarsa motor kelime tabanlı sonuca döner.
 
 ## GitHub Pages'e dağıtım
 
-- `.github/workflows/deploy.yml`, `main`'e her push'ta statik çıktıyı derler ve `actions/configure-pages`, `actions/upload-pages-artifact`, `actions/deploy-pages` ile yayınlar (Node 22). Depo ayarlarında Pages kaynağı **GitHub Actions** olmalıdır.
-- `.github/workflows/ci.yml` her push ve PR'da lint, typecheck, birim testleri, derleme ve mock'lu e2e testlerini çalıştırır.
-- Sır ya da API anahtarı gerekmez. İsteğe bağlı depo değişkeni: `NEXT_PUBLIC_CLAUDE_MODEL`.
+- `.github/workflows/deploy.yml`: `main`'e her push'ta statik çıktıyı derler. Ardından `actions/configure-pages`, `actions/upload-pages-artifact` ve `actions/deploy-pages` ile yayınlar (Node 22). Depo ayarlarında Pages kaynağının **GitHub Actions** olması gerekir.
+- `.github/workflows/ci.yml`: her push ve PR'da lint, typecheck, birim testleri, derleme ve e2e testlerini çalıştırır. E2E testleri kelime tabanlı modda koşar, model indirilmez.
+- Sır ya da ortam değişkeni gerekmez.
 
 ## Bilinen sınırlamalar
 
-- Gerçek bir API anahtarıyla başarılı çağrı bu ortamda test edilemedi. Başarı yolu, gerçek SDK'nın taklit edilmiş yanıtlarla çalıştığı testlerle doğrulandı; ayrıca tarayıcıdan gerçek `api.anthropic.com`'a geçersiz anahtarla istek atılıp CORS, başlıklar ve 401 hata eşlemesi uçtan uca doğrulandı.
-- Demo sonucu canlı API çağrısıyla değil, şemaya birebir uyacak şekilde önceden elle hazırlandı; örnek aday ve şirket kurgusaldır.
-- Taranmış (yalnız görüntü içeren) PDF'lerde OCR yok; kullanıcıdan metni yapıştırması istenir.
-- Tarayıcıdaki anahtar, sayfada çalışan her betiğe görünür; bu risk CSP ile azaltılır ama sıfırlanamaz. Bu yüzden ayrı, limitli ve geçici bir anahtar önerilir.
+- **Şablon tabanlı metinler.** Ön yazı ve CV önerileri şablon ve kural tabanlıdır; bir LLM'in serbest yazımı kadar akıcı değildir. Metnin düzenlenmesi gerekir.
+- **Sözlüğe bağlı beceri tespiti.** 566 becerilik sözlükte olmayan bir beceri skora girmez. Anlamsal mod yalnız cümle eşleştirmesini ve kanıt seçimini iyileştirir.
+- **Model boyutu.** Model ~135 MB, ONNX Runtime wasm ~27 MB (sıkıştırılmış 6,6 MB). Bu yüzden anlamsal mod mobilde varsayılan olarak kapalıdır. Düşük bellekli cihazlarda model yüklenemezse kelime tabanlı sonuç kalır.
+- **Test edilen tarayıcılar.** Yalnız Chromium'da test edildi. Firefox ve Safari'de, özellikle Safari 26 öncesi için seçilen asyncify'sız ONNX Runtime yolunda, test yapılmadı.
+- **Yayın.** GitHub Pages yayını bu ortamda doğrulanmadı; doğrulama yerel üretim derlemesiyle yapıldı.
+- **Tarih bağımlılığı.** "Günümüz" o günün tarihine göre hesaplanır. Bu yüzden örnek analizdeki deneyim yılı ve skor zamanla bir iki puan değişebilir.
+- **Taranmış PDF'ler.** Yalnız görüntü içeren PDF'lerde OCR yoktur; kullanıcıdan metni yapıştırması istenir.
+- **Örnek veriler** (aday, şirketler) kurgusaldır.
 
 ## Lisans
 
-[MIT](LICENSE) © 2026 Nurullah Mencik. Source Serif 4 fontu SIL Open Font License 1.1 ile dağıtılır (`public/fonts/OFL.txt`).
+[MIT](LICENSE) © 2026 Nurullah Mencik.
+
+Üçüncü taraf bileşenler:
+
+- **Source Serif 4 fontu:** SIL Open Font License 1.1 (`public/fonts/OFL.txt`).
+- **multilingual-e5-small modeli:** MIT (intfloat). Depoda yer almaz; çalışma anında indirilir.
+- **ONNX Runtime Web:** MIT (Microsoft). Derleme sırasında `public/ort/`'a kopyalanır.
 
 ---
 
 ## English summary
 
-**Kariyer Asistanı** is an AI job application assistant. Give it a CV (PDF, DOCX or text) and a job posting and it returns a 0–100 fit score with a weighted breakdown, matched and missing skills with concrete plans to close each gap, tailored CV rewrites (before/after), a streaming, editable cover letter (formal/friendly, three lengths, Turkish/English, PDF export) and ten job-specific interview questions with answer outlines.
+**Kariyer Asistanı** is a job application assistant that runs entirely in the visitor's browser. There is no API key, no cost, and no server, and the CV never leaves the device.
 
-It is a static Next.js 16 site on GitHub Pages with no backend. **Demo mode** shows a prepared result instantly with no API call. **Bring your own key** mode calls the Anthropic API straight from the browser with the visitor's key, which stays in `sessionStorage` and is never sent anywhere else (the page's CSP limits `connect-src` to the Anthropic API). The integration uses Claude Opus 5.5 by default (Sonnet 5.5 and Haiku 5.5 selectable), structured outputs validated with Zod, streaming with real progress, prompt caching, server-side refusal fallbacks, data-tag isolation against prompt injection, input and `max_tokens` limits, and typed error handling. Quality gate: ESLint/TypeScript clean, 87 Vitest tests (the real SDK against a mocked transport), 15 Playwright e2e tests against the production build, Lighthouse mobile 99–100 / 100 / 100 / 100. MIT licensed.
+Given a CV (PDF, DOCX or text) and a job posting, it returns:
+
+- an explainable, deterministic 0–100 fit score (technical 40%, experience 30%, education 15%, language 15%),
+- matched and missing skills, each missing one with its importance, a way to close the gap and a time estimate,
+- rule-based CV rewrites (before/after) with ATS checks,
+- an editable cover letter (formal or friendly tone, three lengths, Turkish or English, copy and PDF export),
+- ten interview questions from a 177-question bilingual bank, each with an answer outline and examples from the CV.
+
+The analysis runs in a Web Worker. It is built on:
+
+- Turkish-aware normalisation,
+- a 566-skill TR/EN dictionary with synonyms and implications,
+- date-range experience totals (internships counted separately),
+- education and CEFR parsing,
+- TF-IDF ranking.
+
+An optional semantic mode, on by default on desktop and off on phones or in data-saver mode, loads `Xenova/multilingual-e5-small` (MIT, 8-bit quantized). It is downloaded once (~135 MB) from the Hugging Face CDN, kept in Cache Storage, and run with Transformers.js and ONNX Runtime Web. It matches requirement sentences to CV evidence by meaning. Whenever the model cannot be used, the app falls back to the keyword result.
+
+There is no LLM:
+
+- a cloud model would need either the visitor's key or the owner's money,
+- an in-browser LLM is too large and unreliable in Turkish.
+
+The cover letter therefore comes from a template engine. It uses facts from the CV and applies correct Turkish case suffixes.
+
+Quality gate:
+
+- ESLint and TypeScript clean.
+- 180 Vitest tests, including 8 TR/EN fixture pairs.
+- 12 Playwright e2e tests against the production build, with no outgoing requests.
+- Lighthouse mobile: 99–100 / 100 / 100 / 100.
+- axe: 0 violations.
+
+MIT licensed.

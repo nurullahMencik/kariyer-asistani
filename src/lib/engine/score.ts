@@ -98,7 +98,7 @@ export function technicalScore(
     if (missing.length) parts.push(fill(t.techMissing, { list: joinList(missing.map((result) => unitMention(result.unit, locale)), locale) }));
   }
   parts.push(fill(t.techStatements, { percent: Math.round(statementCoverage * 100), mode: mode === "semantic" ? t.modeSemantic : t.modeLexical }));
-  if (bestEvidence) parts.push(fill(t.techEvidence, { evidence: clip(bestEvidence.evidence, 140) }));
+  if (bestEvidence) parts.push(fill(t.techEvidence, { evidence: clip(bestEvidence.evidence, 140).replace(/[.!?]$/, "") }));
   return { score, rationale: parts.join(" ") };
 }
 

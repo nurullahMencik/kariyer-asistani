@@ -21,7 +21,7 @@ export function useTheme(): { theme: Theme; toggle: () => void } {
   const toggle = useCallback(() => {
     const next: Theme = getSnapshot() === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
-    writeStorage("local", THEME_STORAGE_KEY, next);
+    writeStorage(THEME_STORAGE_KEY, next);
     listeners.forEach((listener) => listener());
   }, []);
   return { theme, toggle };

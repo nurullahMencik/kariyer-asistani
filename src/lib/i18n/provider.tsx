@@ -23,7 +23,7 @@ function subscribe(listener: () => void) {
 let current: Locale | null = null;
 function getSnapshot(): Locale {
   if (current) return current;
-  const stored = readStorage("local", LOCALE_STORAGE_KEY);
+  const stored = readStorage(LOCALE_STORAGE_KEY);
   return isLocale(stored) ? stored : DEFAULT_LOCALE;
 }
 function getServerSnapshot(): Locale {
@@ -39,7 +39,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   const setLocale = useCallback((next: Locale) => {
     current = next;
-    writeStorage("local", LOCALE_STORAGE_KEY, next);
+    writeStorage(LOCALE_STORAGE_KEY, next);
     listeners.forEach((listener) => listener());
   }, []);
 

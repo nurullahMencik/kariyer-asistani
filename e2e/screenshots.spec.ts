@@ -1,15 +1,19 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// README screenshots from the production build (demo mode, no API calls):
+// README screenshots from the production build: the sample CV and posting analysed by the
+// engine. Desktop shots wait for the semantic model (downloaded once, ~135 MB); the phone shot
+// uses the default keyword mode.
 //   npm run build && npm run screenshots
 const DIR = "docs/screenshots";
 
-async function openDemo(page: Page) {
+async function openDemo(page: Page, mode: "semantic" | "lexical") {
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.addInitScript((value) => window.localStorage.setItem("ka-semantic", value), mode === "semantic" ? "on" : "off");
   await page.goto("./");
   await page.evaluate(() => document.fonts.ready);
   await page.getByTestId("try-demo").click();
   await expect(page.getByTestId("results")).toBeVisible();
+  await expect(page.getByTestId("result-mode")).toHaveAttribute("data-mode", mode, { timeout: 300_000 });
 }
 
 async function showTab(page: Page, name: RegExp) {
@@ -23,7 +27,8 @@ test.describe("desktop", () => {
   test.use({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 });
 
   test("results screens", async ({ page }) => {
-    await openDemo(page);
+    test.setTimeout(360_000);
+    await openDemo(page, "semantic");
     await page.waitForTimeout(600);
     await page.mouse.move(0, 0);
     await page.locator("body").evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
@@ -47,7 +52,7 @@ test.describe("mobile", () => {
   test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 
   test("results on a phone", async ({ page }) => {
-    await openDemo(page);
+    await openDemo(page, "lexical");
     await page.waitForTimeout(600);
     await page.locator("body").evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     // Start at the score card.

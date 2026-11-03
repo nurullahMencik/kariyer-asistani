@@ -1,7 +1,6 @@
 // Turkish (default) UI strings. `en.ts` must provide exactly the same keys.
 export const tr = {
   "app.name": "Kariyer Asistanı",
-  "app.tagline": "Cihazınızda çalışan iş başvuru asistanı",
   "app.skip": "İçeriğe atla",
 
   "nav.how": "Nasıl çalışır",
