@@ -2,7 +2,7 @@
 
 import { Building2, FileText, GraduationCap, ListChecks, MessagesSquare, RotateCcw, Sparkles, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { RESULTS_HEADING_ID, useAssistant, type ResultData } from "@/components/assistant/assistant-context";
+import { RESULTS_HEADING_ID, WORKSPACE_ID, useAssistant, type ResultData } from "@/components/assistant/assistant-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TabPanel, Tabs, type TabItem } from "@/components/ui/tabs";
@@ -23,9 +23,13 @@ export function ResultsView({ result }: { result: ResultData }) {
   const [tab, setTab] = useState<TabId>("overview");
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  // New results move keyboard and screen reader focus to their heading.
+  // New results scroll into view (now that their height is known) and move keyboard and
+  // screen reader focus to their heading.
   useEffect(() => {
-    if (state.resultsFocus > 0) headingRef.current?.focus({ preventScroll: true });
+    if (state.resultsFocus === 0) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById(WORKSPACE_ID)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    headingRef.current?.focus({ preventScroll: true });
   }, [state.resultsFocus]);
   const { analysis } = result;
 

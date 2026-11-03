@@ -89,9 +89,9 @@ export function Workspace() {
 
   return (
     <section id={WORKSPACE_ID} aria-label={t("steps.label")} className="mx-auto mt-16 max-w-6xl scroll-mt-20 px-4 sm:px-6">
-      <div className="rounded-3xl border border-line bg-surface/70 p-3 shadow-[var(--shadow-card)] sm:p-4">
+      <div className="rounded-3xl border border-line bg-surface/70 p-2 shadow-[var(--shadow-card)] sm:p-4">
         <Stepper />
-        <div className="mt-3 rounded-2xl border border-line bg-surface p-5 sm:p-8">{content}</div>
+        <div className="mt-2 rounded-2xl border border-line bg-surface p-4 sm:mt-3 sm:p-8">{content}</div>
       </div>
     </section>
   );
