@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   title: "Kariyer Asistanı · Cihazınızda çalışan iş başvuru asistanı",
   description: DESCRIPTION,
   applicationName: "Kariyer Asistanı",
-  authors: [{ name: "Nurullah Mencik", url: "https://www.nurullahmencik.com" }],
+  authors: [{ name: "Nurullah Mencik", url: "https://www.nurullahmencik.com.tr" }],
   openGraph: {
     title: "Kariyer Asistanı",
     description: "On-device AI job application assistant: fit score, skill gaps, CV rewrites, cover letter and interview prep. No key, no cost, no data leaves the browser.",

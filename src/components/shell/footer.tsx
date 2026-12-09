@@ -15,7 +15,7 @@ export function Footer() {
         <div className="flex flex-col gap-2 text-sm text-ink-2 md:items-end">
           <p className="font-medium text-ink">{t("footer.built")}</p>
           <p className="flex flex-wrap gap-x-4 gap-y-1">
-            <a className="underline decoration-line-strong underline-offset-4 hover:text-ink" href="https://www.nurullahmencik.com">
+            <a className="underline decoration-line-strong underline-offset-4 hover:text-ink" href="https://www.nurullahmencik.com.tr">
               {t("footer.portfolio")}
             </a>
             <a className="underline decoration-line-strong underline-offset-4 hover:text-ink" href="https://github.com/nurullahmencik/kariyer-asistani">
